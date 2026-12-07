@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getLatestMarketSnapshot,
+  getLatestPortfolios,
   getLatestRegimeModel,
   getLatestRiskSummary,
   saveMarketSnapshot,
+  savePortfolios,
   saveRiskSummary,
 } from './coinMetricsRepository';
 import { dynamodb } from '../db/dynamodb';
 import type { RiskSummary } from '../services/riskService';
+import type { PortfolioSnapshot } from '../services/portfolioService';
 
 vi.mock('../db/dynamodb', () => ({ dynamodb: { send: vi.fn() } }));
 
@@ -72,6 +75,24 @@ describe('coinMetricsRepository', () => {
     expect(put.Item).toEqual({ coinId: '__market__', date: '2026-10-26', version: 5, computedAt: 't', rows: [] });
     expect(query.ExpressionAttributeValues).toEqual({ ':coinId': '__market__' });
     expect(query.ScanIndexForward).toBe(false);
+  });
+
+  it('stores the portfolios as JSON under their own key and parses them back', async () => {
+    const snapshot = { asOf: '2026-12-06', coins: [], portfolios: [] } as unknown as PortfolioSnapshot;
+    vi.mocked(dynamodb.send).mockResolvedValueOnce({} as never);
+    vi.mocked(dynamodb.send).mockResolvedValueOnce({
+      Items: [{ portfolios: JSON.stringify(snapshot), version: 1, computedAt: 't' }],
+    } as never);
+
+    await savePortfolios(snapshot, 1, 't');
+    const stored = await getLatestPortfolios();
+
+    const put = vi.mocked(dynamodb.send).mock.calls[0][0].input as any;
+    const query = vi.mocked(dynamodb.send).mock.calls[1][0].input as any;
+    expect(put.Item).toEqual({ coinId: '__portfolio__', date: '2026-12-06', version: 1, computedAt: 't', portfolios: JSON.stringify(snapshot) });
+    expect(query.ExpressionAttributeValues).toEqual({ ':coinId': '__portfolio__' });
+    expect(query.ScanIndexForward).toBe(false);
+    expect(stored).toEqual({ portfolios: snapshot, version: 1, computedAt: 't' });
   });
 
   it('returns null for a coin with no rows', async () => {

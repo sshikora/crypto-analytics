@@ -1,5 +1,6 @@
 import { coinGeckoService } from '../services/coinGeckoService';
 import { getMarketRisk, getRegimeModel, getRiskSummary } from '../services/riskService';
+import { getPortfolios } from '../services/portfolioService';
 import { getScenario } from '../services/scenarioService';
 import { getSignals } from '../services/signalService';
 
@@ -142,6 +143,7 @@ export const resolvers = {
     regimeModel: (_: any, { coinId }: { coinId: string }) => getRegimeModel(coinId),
     scenario: (_: any, { coinId }: { coinId: string }) => getScenario(coinId),
     signals: (_: any, { coinId }: { coinId: string }) => getSignals(coinId),
+    portfolios: () => getPortfolios(),
 
     topCryptocurrencies: async (_: any, { limit = 10 }: { limit?: number }) => {
       try {

@@ -1,6 +1,7 @@
 import { PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { dynamodb } from '../db/dynamodb';
 import type { MarketRiskRow, RegimeModel, RiskSummary } from '../services/riskService';
+import type { PortfolioSnapshot } from '../services/portfolioService';
 import type { Scenario } from '../services/scenarioService';
 import type { SignalSummary } from '../services/signalService';
 
@@ -16,6 +17,7 @@ const MARKET_KEY = '__market__';
 const REGIME_MODEL_PREFIX = '__hmm__';
 const SCENARIO_PREFIX = '__scenario__';
 const SIGNALS_PREFIX = '__signals__';
+const PORTFOLIO_KEY = '__portfolio__';
 
 export interface StoredScenario {
   scenario: Scenario;
@@ -25,6 +27,12 @@ export interface StoredScenario {
 
 export interface StoredSignals {
   signals: SignalSummary;
+  version: number;
+  computedAt: string;
+}
+
+export interface StoredPortfolios {
+  portfolios: PortfolioSnapshot;
   version: number;
   computedAt: string;
 }
@@ -158,4 +166,29 @@ export async function getLatestSignals(coinId: string): Promise<StoredSignals | 
   );
   const row = result.Items?.[0];
   return row ? { signals: JSON.parse(row.signals), version: row.version, computedAt: row.computedAt } : null;
+}
+
+// One row per price date, as a JSON string like the scenario
+export async function savePortfolios(portfolios: PortfolioSnapshot, version: number, computedAt: string): Promise<void> {
+  await dynamodb.send(
+    new PutCommand({
+      TableName: tableName(),
+      Item: { coinId: PORTFOLIO_KEY, date: portfolios.asOf, version, computedAt, portfolios: JSON.stringify(portfolios) },
+    })
+  );
+}
+
+export async function getLatestPortfolios(): Promise<StoredPortfolios | null> {
+  const result = await dynamodb.send(
+    new QueryCommand({
+      TableName: tableName(),
+      KeyConditionExpression: '#coinId = :coinId',
+      ExpressionAttributeNames: { '#coinId': 'coinId' },
+      ExpressionAttributeValues: { ':coinId': PORTFOLIO_KEY },
+      ScanIndexForward: false,
+      Limit: 1,
+    })
+  );
+  const row = result.Items?.[0];
+  return row ? { portfolios: JSON.parse(row.portfolios), version: row.version, computedAt: row.computedAt } : null;
 }
