@@ -240,6 +240,13 @@ export default function MinimumVarianceWeightCap() {
       </p>
 
       <H2>What the portfolio page will do</H2>
+      <p>
+        Update, December 7, 2026: the{' '}
+        <Link to="/portfolios" className="text-primary-600 hover:text-primary-700">
+          Portfolios
+        </Link>{' '}
+        page is live and does this, rebuilt nightly.
+      </p>
       <ul className="list-disc pl-6 space-y-2">
         <li>
           <strong>Shrink towards a constant correlation.</strong> It was best in simulation and works when a portfolio has

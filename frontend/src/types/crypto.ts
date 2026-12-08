@@ -253,3 +253,39 @@ export interface ValueAtRiskSummary {
   studentTDegreesOfFreedom: number;
   levels: { confidence: number; methods: VarMethodResult[] }[];
 }
+
+export type PortfolioStrategy = 'capWeight' | 'minVarianceCapped' | 'riskParity' | 'maxSharpe';
+
+export interface PortfolioCoin {
+  coinId: string;
+  symbol: string;
+  name: string;
+  marketCap: number;
+  annualizedVolatility: number;
+  windowReturn: number;
+}
+
+export interface PortfolioHolding {
+  coinId: string;
+  weight: number;
+  riskShare: number;
+}
+
+export interface Portfolio {
+  strategy: PortfolioStrategy;
+  holdings: PortfolioHolding[];
+  forecastVolatility: number;
+  windowReturn: number;
+  effectiveHoldings: number;
+}
+
+export interface PortfolioSnapshot {
+  asOf: string;
+  windowStart: string;
+  observations: number;
+  maxWeight: number;
+  shrinkage: number;
+  averageCorrelation: number;
+  coins: PortfolioCoin[];
+  portfolios: Portfolio[];
+}

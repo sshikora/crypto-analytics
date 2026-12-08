@@ -6,6 +6,7 @@ import NotificationBell from './NotificationBell';
 const NAV_LINKS = [
   { to: '/', label: 'Dashboard' },
   { to: '/markets', label: 'Markets' },
+  { to: '/portfolios', label: 'Portfolios' },
   { to: '/about', label: 'About' },
   { to: '/methodology', label: 'Methodology' },
   { to: '/research', label: 'Research' },
