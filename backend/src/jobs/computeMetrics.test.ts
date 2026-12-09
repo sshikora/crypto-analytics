@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { computeMetrics } from './computeMetrics';
 import { coinGeckoService } from '../services/coinGeckoService';
 import { computeRiskSummary, loadBenchmarkPrices, RISK_SUMMARY_VERSION, RiskSummary } from '../services/riskService';
-import { saveMarketSnapshot, saveRiskSummary, saveScenario, saveSignals } from '../repositories/coinMetricsRepository';
+import { saveMarketSnapshot, savePortfolios, saveRiskSummary, saveScenario, saveSignals } from '../repositories/coinMetricsRepository';
+import { computePortfolios, PortfolioSnapshot, PORTFOLIO_VERSION } from '../services/portfolioService';
 import { computeScenario, Scenario, SCENARIO_VERSION } from '../services/scenarioService';
 import { computeSignals, SignalSummary, SIGNALS_VERSION } from '../services/signalService';
 
@@ -20,7 +21,12 @@ vi.mock('../services/signalService', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../services/signalService')>()),
   computeSignals: vi.fn(),
 }));
+vi.mock('../services/portfolioService', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../services/portfolioService')>()),
+  computePortfolios: vi.fn(),
+}));
 vi.mock('../repositories/coinMetricsRepository', () => ({
+  savePortfolios: vi.fn(),
   saveRiskSummary: vi.fn(),
   saveMarketSnapshot: vi.fn(),
   saveScenario: vi.fn(),
@@ -29,6 +35,7 @@ vi.mock('../repositories/coinMetricsRepository', () => ({
 
 const now = new Date('2026-10-26T01:00:00Z');
 const benchmark = [{ date: '2026-10-26', timestamp: 0, price: 80000 }];
+const portfolios = { asOf: '2026-10-25' } as PortfolioSnapshot;
 
 function summaryFor(coinId: string, asOf: string | null): RiskSummary {
   return {
@@ -59,6 +66,33 @@ describe('computeMetrics', () => {
     vi.mocked(computeSignals).mockImplementation(async (coinId) =>
       coinId === 'ethereum' ? null : ({ coinId, asOf: '2026-10-26' } as SignalSummary)
     );
+    vi.mocked(computePortfolios).mockResolvedValue(portfolios);
+  });
+
+  it('stores the portfolios of the same universe after the coins', async () => {
+    const result = await computeMetrics({ now, retryDelaysMs: [] });
+
+    expect(vi.mocked(computePortfolios).mock.calls[0]).toEqual([
+      ['bitcoin', 'ethereum', 'brand-new', 'broken'].map(id => ({ id })),
+      now.getTime(),
+    ]);
+    expect(savePortfolios).toHaveBeenCalledWith(portfolios, PORTFOLIO_VERSION, '2026-10-26T01:00:00.000Z');
+    expect(result.portfolios).toBe('written');
+  });
+
+  it('reports portfolios as skipped when too few coins qualify', async () => {
+    vi.mocked(computePortfolios).mockResolvedValueOnce(null);
+    const result = await computeMetrics({ now, retryDelaysMs: [] });
+    expect(savePortfolios).not.toHaveBeenCalled();
+    expect(result.portfolios).toBe('skipped');
+  });
+
+  it("reports failed portfolios without failing the coins' metrics", async () => {
+    vi.mocked(computePortfolios).mockRejectedValueOnce(new Error('did not converge'));
+    const result = await computeMetrics({ now, retryDelaysMs: [] });
+    expect(result.portfolios).toBe('failed');
+    expect(result.written).toBe(2);
+    expect(saveMarketSnapshot).toHaveBeenCalledTimes(1);
   });
 
   it("stores each coin's signal backtests when it has enough history", async () => {
@@ -91,7 +125,7 @@ describe('computeMetrics', () => {
   it('stores a summary for each coin with prices, under its price date and the current version', async () => {
     const result = await computeMetrics({ now, retryDelaysMs: [] });
 
-    expect(result).toEqual({ coins: 4, written: 2, skipped: ['brand-new'], failed: ['broken'] });
+    expect(result).toEqual({ coins: 4, written: 2, skipped: ['brand-new'], failed: ['broken'], portfolios: 'written' });
     // Bitcoin's prices are loaded once and shared as every coin's beta benchmark
     expect(loadBenchmarkPrices).toHaveBeenCalledTimes(1);
     expect(computeRiskSummary).toHaveBeenCalledWith('bitcoin', now.getTime(), benchmark);
@@ -131,6 +165,6 @@ describe('computeMetrics', () => {
   it('counts a failed save as a failed coin', async () => {
     vi.mocked(saveRiskSummary).mockRejectedValueOnce(new Error('denied'));
     const result = await computeMetrics({ now, retryDelaysMs: [], universeSize: 1 });
-    expect(result).toEqual({ coins: 1, written: 0, skipped: [], failed: ['bitcoin'] });
+    expect(result).toEqual({ coins: 1, written: 0, skipped: [], failed: ['bitcoin'], portfolios: 'written' });
   });
 });

@@ -278,6 +278,40 @@ export const typeDefs = `
     models: [ScenarioModel!]!
   }
 
+  type PortfolioCoin {
+    coinId: String!
+    symbol: String!
+    name: String!
+    marketCap: Float!
+    annualizedVolatility: Float!
+    windowReturn: Float!
+  }
+
+  type PortfolioHolding {
+    coinId: String!
+    weight: Float!
+    riskShare: Float!
+  }
+
+  type Portfolio {
+    strategy: String!
+    holdings: [PortfolioHolding!]!
+    forecastVolatility: Float!
+    windowReturn: Float!
+    effectiveHoldings: Float!
+  }
+
+  type PortfolioSnapshot {
+    asOf: String!
+    windowStart: String!
+    observations: Int!
+    maxWeight: Float!
+    shrinkage: Float!
+    averageCorrelation: Float!
+    coins: [PortfolioCoin!]!
+    portfolios: [Portfolio!]!
+  }
+
   type CrossoverVariant {
     short: Int!
     long: Int!
@@ -479,6 +513,7 @@ export const typeDefs = `
     regimeModel(coinId: String!): RegimeModel
     scenario(coinId: String!): Scenario
     signals(coinId: String!): SignalSummary
+    portfolios: PortfolioSnapshot
     userPreferences(userId: String!): UserPreferences
 
     # Notification Queries
