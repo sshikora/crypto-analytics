@@ -456,3 +456,35 @@ export const REFRESH_CRYPTO_DATA = gql`
     }
   }
 `;
+
+export const GET_PORTFOLIOS = gql`
+  query GetPortfolios {
+    portfolios {
+      asOf
+      windowStart
+      observations
+      maxWeight
+      shrinkage
+      averageCorrelation
+      coins {
+        coinId
+        symbol
+        name
+        marketCap
+        annualizedVolatility
+        windowReturn
+      }
+      portfolios {
+        strategy
+        holdings {
+          coinId
+          weight
+          riskShare
+        }
+        forecastVolatility
+        windowReturn
+        effectiveHoldings
+      }
+    }
+  }
+`;

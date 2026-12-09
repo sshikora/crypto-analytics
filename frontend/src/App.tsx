@@ -7,6 +7,7 @@ import { Header } from './components/Header';
 import { Dashboard } from './pages/Dashboard';
 import { CryptoDetail } from './pages/CryptoDetail';
 import { Markets } from './pages/Markets';
+import { Portfolios } from './pages/Portfolios';
 import { About } from './pages/About';
 import { Help } from './pages/Help';
 import { Research } from './pages/Research';
@@ -58,6 +59,7 @@ function App() {
                     <Routes>
                       <Route path="/" element={<Dashboard />} />
                       <Route path="/markets" element={<Markets />} />
+                      <Route path="/portfolios" element={<Portfolios />} />
                       <Route path="/about" element={<About />} />
                       <Route path="/help" element={<Help />} />
                       <Route

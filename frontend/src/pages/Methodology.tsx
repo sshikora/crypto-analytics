@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { Formula } from '../components/Formula';
 import { Disclaimer } from '../components/Disclaimer';
@@ -672,8 +672,14 @@ export default function Methodology() {
             code={['backend/src/models/covariance.ts', 'backend/src/models/portfolio.ts']}
           >
             <p>
-              These models are built and validated for a portfolio page that isn't on the site yet. The defaults below come
-              from a simulation and an out-of-sample backtest on the 20 largest coins.
+              These models drive the{' '}
+              <Link to="/portfolios" className="text-primary-600 hover:text-primary-700">
+                Portfolios
+              </Link>{' '}
+              page, rebuilt every night from the last 90 days of the 20 largest coins. Its defaults come from a simulation
+              and an out-of-sample backtest on those coins. Besides stablecoins, which the volatility screen removes, it
+              leaves out tokenized gold and loans by name: they move enough to pass the screen, and minimum variance would
+              hold them as its least volatile assets.
             </p>
             <p>
               <strong>Covariance shrinkage.</strong> With <Formula inline tex="p" /> coins and <Formula inline tex="n" /> days,
@@ -758,9 +764,9 @@ export default function Methodology() {
               Uncapped minimum variance cut volatility almost in half, but by holding two to four coins' worth, mostly TRON.
               The October rebalances held 59–80% TRON, which fell 6.7% on October 31 and 7.8% on November 1, and their realized
               volatility was two to three times the forecast. Outside October they overstated their risk. A 20% cap kept about
-              two-thirds of the reduction, and its worst period was close to cap-weighted's, so the portfolio page will default
-              to it. The highest-Sharpe portfolio, which leans on a year of average returns, was the riskiest and traded about
-              half its weight each month. The page will show it as what past averages imply, not as advice.
+              two-thirds of the reduction, and its worst period was close to cap-weighted's, so the portfolio page uses it. The
+              highest-Sharpe portfolio, which leans on the window's average returns, was the riskiest and traded about half its
+              weight each month. The page shows it as hindsight, not as advice.
             </p>
             <p className="text-sm text-gray-600">
               Limits: the coins come from today's top 100, so coins that have since fallen out are missing from earlier
