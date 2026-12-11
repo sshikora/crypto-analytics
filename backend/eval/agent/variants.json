@@ -1,0 +1,6 @@
+{
+  "baseline": { "model": "claude-opus-5-5", "effort": "low", "label": "Claude Opus 5.5, low effort (what ships)" },
+  "v1": { "model": "claude-opus-5-5", "effort": "medium", "label": "Claude Opus 5.5, medium effort" },
+  "v2": { "model": "claude-sonnet-5-5", "effort": "low", "label": "Claude Sonnet 5.5, low effort" },
+  "v3": { "model": "claude-haiku-5-5", "effort": "low", "label": "Claude Haiku 5.5, low effort" }
+}

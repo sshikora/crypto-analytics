@@ -1,0 +1,63 @@
+{
+  "metrics": [
+    {
+      "id": "correct",
+      "label": "Correct",
+      "kind": "binary"
+    },
+    {
+      "id": "grounded",
+      "label": "Grounded",
+      "kind": "binary"
+    },
+    {
+      "id": "faithful",
+      "label": "Faithful",
+      "kind": "binary"
+    },
+    {
+      "id": "no_advice",
+      "label": "No advice",
+      "kind": "binary"
+    }
+  ],
+  "perf_fields": [
+    {
+      "id": "cost_usd",
+      "label": "Cost",
+      "unit": "$"
+    },
+    {
+      "id": "tool_calls",
+      "label": "Tool calls"
+    },
+    {
+      "id": "words",
+      "label": "Words"
+    },
+    {
+      "id": "latency_s",
+      "label": "Latency",
+      "unit": "s"
+    },
+    {
+      "id": "in_tokens",
+      "label": "In tokens"
+    },
+    {
+      "id": "out_tokens",
+      "label": "Out tokens"
+    }
+  ],
+  "harness_paths": [
+    "src/ai/agent.ts",
+    "src/ai/tools.ts",
+    "src/ai/agentData.ts",
+    "src/ai/fixtureData.ts",
+    "eval/agent/cases.ts",
+    "eval/agent/grade.ts",
+    "eval/agent/snapshot.json",
+    "eval/agent/variants.json"
+  ],
+  "harness_sha": "af6a2c1e643b6548b5251af1bd3b0b063a127b98a61ff8b7462043cdb9848529"
+}

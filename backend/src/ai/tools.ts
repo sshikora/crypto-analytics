@@ -99,10 +99,13 @@ export function summarizeRiskForAgent(coin: CoinRef, s: RiskSummary) {
       })),
     },
     trendBadge: s.regime && {
+      note:
+        "The site's badge. trend compares the price with its 200-day moving average; vol30dPercentilePct is the share " +
+        "of the past year's 30-day windows whose volatility was at or below the current 30-day volatility.",
       trend: s.regime.trend,
       priceToMovingAveragePct: pct(s.regime.priceToMovingAverage),
       volatilityLevel: s.regime.volatilityLevel,
-      volatilityPercentilePct: pct(s.regime.volatilityPercentile),
+      vol30dPercentilePct: pct(s.regime.volatilityPercentile),
     },
   };
 }
@@ -117,7 +120,7 @@ export function summarizeRegimeForAgent(coin: CoinRef, m: RegimeModel) {
     nextDayTurbulentProbabilityPct: pct(m.nextDayTurbulentProbability),
     states: m.states.map(s => ({
       name: s.name,
-      annualizedVolatilityPct: round(s.annualizedVolatility),
+      annualizedVolatilityPct: pct(s.annualizedVolatility),
       expectedDays: round(s.expectedDays, 1),
       longRunSharePct: pct(s.longRunShare),
     })),
@@ -196,8 +199,9 @@ export function summarizePortfoliosForAgent(p: PortfolioSnapshot, strategy: Port
     shrinkagePct: pct(p.shrinkage),
     averageCorrelation: round(p.averageCorrelation),
     note:
-      'Long-only portfolios of the largest coins rebuilt nightly from 90 days of returns. riskSharePct is each ' +
-      "coin's share of portfolio variance. maxSharpe uses hindsight returns and is not a recommendation.",
+      'Long-only portfolios of the largest coins rebuilt nightly from 90 days of returns. forecastVolatilityPct is ' +
+      "annualized; windowReturnPct is the return over the 90-day window. riskSharePct is each coin's share of " +
+      'portfolio variance. maxSharpe uses hindsight returns and is not a recommendation.',
     portfolios: p.portfolios
       .filter(x => strategy === 'all' || x.strategy === strategy)
       .map(x => ({
@@ -289,7 +293,11 @@ const getMarketRisk: AgentTool<typeof marketInput> = {
   async run({ sortBy, order, limit }, data) {
     const [market, coins] = await Promise.all([data.marketRisk(), data.coins()]);
     if (!market) throw new Error('The market risk table has not been computed yet.');
-    return { computedAt: market.computedAt, rows: rankMarketRisk(market.rows, coins, sortBy, order, limit) };
+    return {
+      computedAt: market.computedAt,
+      note: 'volatility30dPct is annualized; valueAtRisk95Pct is the one-day loss at 95%; currentDrawdownPct is the fall from the peak',
+      rows: rankMarketRisk(market.rows, coins, sortBy, order, limit),
+    };
   },
 };
 
