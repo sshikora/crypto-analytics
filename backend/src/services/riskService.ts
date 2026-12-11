@@ -162,6 +162,7 @@ export interface RegimeModel {
   states: {
     name: string;
     dailyMean: number;
+    // A fraction (0.3 = 30%), unlike the risk summary's volatilities, which are percentages
     annualizedVolatility: number;
     stayProbability: number;
     expectedDays: number;

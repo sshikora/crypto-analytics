@@ -55,8 +55,8 @@ export function agentSnapshot(): AgentSnapshot {
         oneStateBic: -1500,
         supported: true,
         states: [
-          { name: 'calm', dailyMean: 0.001, annualizedVolatility: 35.2, stayProbability: 0.97, expectedDays: 33.3, longRunShare: 0.7 },
-          { name: 'turbulent', dailyMean: -0.002, annualizedVolatility: 71.8, stayProbability: 0.93, expectedDays: 14.3, longRunShare: 0.3 },
+          { name: 'calm', dailyMean: 0.001, annualizedVolatility: 0.352, stayProbability: 0.97, expectedDays: 33.3, longRunShare: 0.7 },
+          { name: 'turbulent', dailyMean: -0.002, annualizedVolatility: 0.718, stayProbability: 0.93, expectedDays: 14.3, longRunShare: 0.3 },
         ],
         turbulentProbability: 0.81,
         nextDayTurbulentProbability: 0.77,

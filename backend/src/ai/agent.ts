@@ -43,10 +43,12 @@ export interface AgentOptions {
   model?: string;
   effort?: 'low' | 'medium' | 'high';
   maxIterations?: number;
+  // Server-side refusal fallback; Claude Haiku 5.5 has none, so callers running it turn this off
+  refusalFallback?: boolean;
 }
 
 export async function askAgent(question: string, options: AgentOptions): Promise<AgentAnswer> {
-  const { client, data, model = DEFAULT_MODEL, effort = 'low', maxIterations = 8 } = options;
+  const { client, data, model = DEFAULT_MODEL, effort = 'low', maxIterations = 8, refusalFallback = true } = options;
   const toolCalls: ToolCallRecord[] = [];
 
   const tools = AGENT_TOOLS.map(tool =>
@@ -73,8 +75,7 @@ export async function askAgent(question: string, options: AgentOptions): Promise
     max_tokens: 16000,
     max_iterations: maxIterations,
     output_config: { effort },
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
+    ...(refusalFallback ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
     // Tools render before the system prompt, so one breakpoint here caches both across questions
     system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
     tools,

@@ -73,3 +73,11 @@ batch/.venv/
 .pytest_cache/
 __pycache__/
 .ipynb_checkpoints/
+
+# Agent eval: per-case transcripts and generated reports stay local; results.jsonl is committed
+backend/eval/agent/*/traces/
+backend/eval/agent/*/progress.txt
+backend/eval/agent/baseline/ref/
+backend/eval/agent/report.html
+backend/eval/agent/state.json
+backend/eval/agent/trajectory/
