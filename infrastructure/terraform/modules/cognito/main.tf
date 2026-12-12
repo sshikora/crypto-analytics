@@ -286,6 +286,35 @@ resource "aws_dynamodb_table" "notifications" {
   }
 }
 
+# One row per user per day counting questions asked of the risk agent, for its daily limit; rows expire after a week
+resource "aws_dynamodb_table" "agent_usage" {
+  name         = "${var.project_name}-${var.environment}-agent-usage"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "userId"
+  range_key    = "day"
+
+  attribute {
+    name = "userId"
+    type = "S"
+  }
+
+  attribute {
+    name = "day"
+    type = "S"
+  }
+
+  ttl {
+    attribute_name = "expiresAt"
+    enabled        = true
+  }
+
+  tags = {
+    Name        = "${var.project_name}-${var.environment}-agent-usage"
+    Environment = var.environment
+    Project     = var.project_name
+  }
+}
+
 # IAM policy for accessing DynamoDB from backend
 resource "aws_iam_policy" "dynamodb_access" {
   name        = "${var.project_name}-${var.environment}-dynamodb-access"
@@ -312,6 +341,7 @@ resource "aws_iam_policy" "dynamodb_access" {
           "${aws_dynamodb_table.notification_rules.arn}/index/*",
           aws_dynamodb_table.notifications.arn,
           "${aws_dynamodb_table.notifications.arn}/index/*",
+          aws_dynamodb_table.agent_usage.arn,
         ]
       }
     ]

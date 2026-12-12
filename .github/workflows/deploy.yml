@@ -163,8 +163,13 @@ jobs:
       - name: Update backend secrets in SSM
         env:
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          CQL_ANTHROPIC_API_KEY: ${{ secrets.CQL_ANTHROPIC_API_KEY }}
         run: |
           aws ssm put-parameter --name "$SSM_SECRET_PREFIX/COINGECKO_API_KEY" --type SecureString --value "$COINGECKO_API_KEY" --overwrite > /dev/null
+          # Until the secret is set, the parameter keeps its placeholder and the Ask page reports that it's unavailable
+          if [ -n "$CQL_ANTHROPIC_API_KEY" ]; then
+            aws ssm put-parameter --name "$SSM_SECRET_PREFIX/CQL_ANTHROPIC_API_KEY" --type SecureString --value "$CQL_ANTHROPIC_API_KEY" --overwrite > /dev/null
+          fi
 
       - name: Deploy backend to ECS
         env:

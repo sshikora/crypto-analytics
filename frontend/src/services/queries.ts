@@ -488,3 +488,28 @@ export const GET_PORTFOLIOS = gql`
     }
   }
 `;
+
+export const GET_AGENT_QUOTA = gql`
+  query GetAgentQuota {
+    agentQuota {
+      available
+      limit
+      remaining
+    }
+  }
+`;
+
+export const ASK_AGENT = gql`
+  mutation AskAgent($question: String!) {
+    askAgent(question: $question) {
+      answer
+      complete
+      toolCalls {
+        name
+        input
+        ok
+      }
+      remaining
+    }
+  }
+`;
