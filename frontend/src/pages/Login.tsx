@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { posthog } from '../services/posthog';
 
@@ -9,7 +9,11 @@ export const Login = () => {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { signIn } = useAuth();
+  // Only a path on this site, so a crafted link can't send someone elsewhere after they sign in
+  const next = params.get('next');
+  const destination = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,7 +28,7 @@ export const Login = () => {
           method: 'email',
         });
       }
-      navigate('/');
+      navigate(destination);
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to sign in';
       setError(errorMessage);
