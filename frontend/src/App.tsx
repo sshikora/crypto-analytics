@@ -8,6 +8,7 @@ import { Dashboard } from './pages/Dashboard';
 import { CryptoDetail } from './pages/CryptoDetail';
 import { Markets } from './pages/Markets';
 import { Portfolios } from './pages/Portfolios';
+import { Ask } from './pages/Ask';
 import { About } from './pages/About';
 import { Help } from './pages/Help';
 import { Research } from './pages/Research';
@@ -60,6 +61,7 @@ function App() {
                       <Route path="/" element={<Dashboard />} />
                       <Route path="/markets" element={<Markets />} />
                       <Route path="/portfolios" element={<Portfolios />} />
+                      <Route path="/ask" element={<Ask />} />
                       <Route path="/about" element={<About />} />
                       <Route path="/help" element={<Help />} />
                       <Route

@@ -4,9 +4,7 @@ dotenv.config({ quiet: true });
 import Anthropic from '@anthropic-ai/sdk';
 import { askAgent } from './agent';
 import { liveData } from './agentData';
-
-// Claude Opus 5.5 list prices per million tokens; cache reads are a tenth of input, 5-minute cache writes 1.25x
-const PRICE = { input: 4, output: 20, cacheRead: 0.4, cacheWrite: 5 };
+import { costUsd } from './pricing';
 
 async function main() {
   const question = process.argv.slice(2).join(' ').trim();
@@ -29,12 +27,8 @@ async function main() {
   console.log = log;
 
   const { usage } = result;
-  const cost =
-    (usage.inputTokens * PRICE.input +
-      usage.outputTokens * PRICE.output +
-      usage.cacheReadTokens * PRICE.cacheRead +
-      usage.cacheWriteTokens * PRICE.cacheWrite) /
-    1e6;
+  const cost = costUsd(result.model, usage);
+  const costText = cost === null ? 'no price listed' : 'about $' + cost.toFixed(4);
 
   console.log(result.answer || '(no answer)');
   console.log('\nLooked up:');
@@ -43,7 +37,7 @@ async function main() {
   }
   console.log(
     `\n${result.model}, stop: ${result.stopReason}, ${result.requests} requests, ` +
-      `${usage.inputTokens} in / ${usage.outputTokens} out / ${usage.cacheReadTokens} cached, about $${cost.toFixed(4)}`
+      `${usage.inputTokens} in / ${usage.outputTokens} out / ${usage.cacheReadTokens} cached, ${costText}`
   );
 }
 

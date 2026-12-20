@@ -130,6 +130,8 @@ resource "aws_cloudfront_distribution" "api" {
       https_port             = 443
       origin_protocol_policy = "https-only"
       origin_ssl_protocols   = ["TLSv1.2"]
+      # The risk agent can take 20 seconds or more to answer; CloudFront's default of 30 would cut off the slow ones
+      origin_read_timeout = 60
     }
 
     custom_header {

@@ -502,6 +502,28 @@ export const typeDefs = `
     dashboardCoins: [String!]
   }
 
+  # The risk agent: answers questions about a coin's risk from the site's own data, for signed-in users
+  type AgentToolCall {
+    name: String!
+    # The tool's arguments as JSON
+    input: String!
+    ok: Boolean!
+  }
+
+  type AgentAnswer {
+    answer: String!
+    # False when the agent stopped without a finished answer
+    complete: Boolean!
+    toolCalls: [AgentToolCall!]!
+    remaining: Int!
+  }
+
+  type AgentQuota {
+    available: Boolean!
+    limit: Int!
+    remaining: Int!
+  }
+
   type Query {
     cryptocurrencies: [Cryptocurrency!]!
     cryptocurrency(symbol: String!): Cryptocurrency
@@ -521,6 +543,8 @@ export const typeDefs = `
     notificationRule(ruleId: String!): NotificationRule
     notifications(limit: Int, unreadOnly: Boolean): [Notification!]!
     unreadNotificationCount: Int!
+
+    agentQuota: AgentQuota!
   }
 
   type Mutation {
@@ -533,5 +557,7 @@ export const typeDefs = `
     deleteNotificationRule(ruleId: String!): Boolean!
     markNotificationAsRead(notificationId: String!): Notification!
     markAllNotificationsAsRead: Boolean!
+
+    askAgent(question: String!): AgentAnswer!
   }
 `;

@@ -123,6 +123,7 @@ module "backend_service" {
     DYNAMODB_PREFERENCES_TABLE        = module.cognito.dynamodb_table_name
     DYNAMODB_NOTIFICATION_RULES_TABLE = module.cognito.notification_rules_table_name
     DYNAMODB_NOTIFICATIONS_TABLE      = module.cognito.notifications_table_name
+    DYNAMODB_AGENT_USAGE_TABLE        = module.cognito.agent_usage_table_name
     DYNAMODB_PRICE_HISTORY_TABLE      = module.data.price_history_table_name
     DYNAMODB_COIN_METRICS_TABLE       = module.data.coin_metrics_table_name
     ALLOWED_ORIGINS                   = "https://${var.domain_name}"
@@ -136,7 +137,8 @@ module "backend_service" {
     TRUST_PROXY_HOPS = "2"
   }
 
-  secret_names = ["COINGECKO_API_KEY"]
+  # CQL_ANTHROPIC_API_KEY is the key from the CryptoQuantLab workspace in the Claude Console, which caps its spend
+  secret_names = ["COINGECKO_API_KEY", "CQL_ANTHROPIC_API_KEY"]
 
   task_role_policy_arns = [
     module.cognito.dynamodb_access_policy_arn,

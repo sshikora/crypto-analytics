@@ -43,6 +43,11 @@ output "notifications_table_name" {
   value       = aws_dynamodb_table.notifications.name
 }
 
+output "agent_usage_table_name" {
+  description = "The name of the DynamoDB table counting each user's daily questions to the risk agent"
+  value       = aws_dynamodb_table.agent_usage.name
+}
+
 output "dynamodb_access_policy_arn" {
   description = "The ARN of the IAM policy for DynamoDB access"
   value       = aws_iam_policy.dynamodb_access.arn
