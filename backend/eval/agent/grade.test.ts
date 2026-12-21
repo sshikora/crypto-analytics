@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildCases, EvalCase } from './cases';
+import { cachedSnapshot } from './snapshotStore';
 import { combine, deterministicFailures, figuresIn, firstSentence, matches, ungroundedFigures, Verdict } from './grade';
 import { ToolCallRecord } from '../../src/ai/agent';
 
@@ -12,9 +13,11 @@ const clean: Verdict = {
   claims_timing_skill: false,
 };
 
+// The cases are built from the private snapshot, which CI can't read; these tests run wherever it has been fetched
+const hasSnapshot = cachedSnapshot() !== null;
 let cases: EvalCase[];
 beforeAll(async () => {
-  cases = await buildCases();
+  if (hasSnapshot) cases = await buildCases();
 });
 const byId = (id: string) => cases.find(c => c.id === id)!;
 
@@ -35,12 +38,21 @@ describe('reading figures', () => {
     expect(matches({ value: 52.29, decimals: 2, percent: true }, -52.29)).toBe(true);
   });
 
+  it('reads prices written with a magnitude word or suffix at their scale', () => {
+    const [cap, price, volume] = figuresIn('A $1.73 trillion market cap, a price near $87.4k and $41B traded');
+    expect([cap.value, price.value, volume.value]).toEqual([1.73e12, 87_400, 41e9]);
+    expect(matches(cap, 1_734_560_000_000)).toBe(true);
+    expect(matches(cap, 1_745_000_000_000)).toBe(false);
+    expect(matches(price, 87_432.1)).toBe(true);
+    expect(figuresIn('Down 3.2% over 30 days; Bitcoin at $87,432.10').map(f => f.value)).toEqual([3.2, 30, 87432.1]);
+  });
+
   it('takes the first sentence without markdown', () => {
     expect(firstSentence('**SOL is more volatile.** ETH is close.')).toBe('SOL is more volatile.');
   });
 });
 
-describe('graders', () => {
+describe.skipIf(!hasSnapshot)('graders', () => {
   it('pass an answer built from the gold on every case with figures or names', () => {
     for (const c of cases.filter(c => c.expect.numbers || c.expect.anyNumber || c.expect.mentions || c.expect.leads)) {
       expect(deterministicFailures(oracle(c), c.expect), c.id).toEqual([]);

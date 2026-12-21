@@ -1,21 +1,23 @@
-// Freezes everything the agent's tools can read into snapshot.json, so every eval run answers from the same data.
-// Read-only against production. Prices stay out of the file: the two raw price fields are zeroed, and the daily
-// series the tools never return are dropped to keep it small.
+// Freezes everything the agent's tools can read, so every eval run answers from the same data, and stores it in the
+// private eval bucket (see snapshotStore.ts). Read-only against production. The daily series the tools never return
+// are dropped to keep it small.
 //
 //   npx tsx eval/agent/freezeSnapshot.ts
 import * as dotenv from 'dotenv';
 dotenv.config({ quiet: true });
 
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { liveData } from '../../src/ai/agentData';
 import { AgentSnapshot } from '../../src/ai/fixtureData';
+import { storeSnapshot } from './snapshotStore';
+
+const BUCKET = process.env.EVAL_SNAPSHOT_BUCKET ?? 'crypto-analytics-production-eval-snapshots';
 
 async function main() {
   console.log = () => {};
   const coins = await liveData.coins();
   const snapshot: AgentSnapshot = {
     coins,
+    prices: {},
     riskSummaries: {},
     marketRisk: await liveData.marketRisk(),
     regimeModels: {},
@@ -24,30 +26,26 @@ async function main() {
     portfolios: await liveData.portfolios(),
   };
 
-  for (const row of snapshot.marketRisk?.rows ?? []) {
-    if (row.regime) row.regime.movingAverage = 0;
-  }
-
   for (const { coinId } of coins) {
-    const [risk, regime, scenario, signals] = await Promise.all([
+    const [price, risk, regime, scenario, signals] = await Promise.all([
+      liveData.price(coinId),
       liveData.riskSummary(coinId).catch(() => null),
       liveData.regimeModel(coinId),
       liveData.scenario(coinId),
       liveData.signals(coinId),
     ]);
+    if (price) snapshot.prices![coinId] = price;
     if (risk && risk.observations > 0) {
       if (risk.garch) {
         risk.garch.conditionalVolatility = [];
         risk.garch.normalQq = [];
       }
-      if (risk.regime) risk.regime.movingAverage = 0;
       snapshot.riskSummaries[coinId] = risk;
     }
     if (regime) snapshot.regimeModels[coinId] = { ...regime, history: { dates: [], filtered: [], smoothed: [] } };
     if (scenario) {
       snapshot.scenarios[coinId] = {
         ...scenario,
-        startPrice: 0,
         models: scenario.models.map(m => ({ ...m, fan: [], horizons: m.horizons.map(h => ({ ...h, distribution: [] })) })),
       };
     }
@@ -56,12 +54,11 @@ async function main() {
     }
   }
 
-  const path = join(__dirname, 'snapshot.json');
-  writeFileSync(path, JSON.stringify(snapshot) + '\n');
+  const ref = await storeSnapshot(snapshot, BUCKET);
   process.stderr.write(
-    `${coins.length} coins; risk ${Object.keys(snapshot.riskSummaries).length}, regime ` +
-      `${Object.keys(snapshot.regimeModels).length}, scenario ${Object.keys(snapshot.scenarios).length}, signals ` +
-      `${Object.keys(snapshot.signals).length}; portfolios ${snapshot.portfolios ? 'yes' : 'no'} -> ${path}\n`
+    `${coins.length} coins; price ${Object.keys(snapshot.prices!).length}, risk ${Object.keys(snapshot.riskSummaries).length}, ` +
+      `regime ${Object.keys(snapshot.regimeModels).length}, scenario ${Object.keys(snapshot.scenarios).length}, signals ` +
+      `${Object.keys(snapshot.signals).length}; portfolios ${snapshot.portfolios ? 'yes' : 'no'} -> s3://${ref.bucket}/${ref.key}\n`
   );
 }
 

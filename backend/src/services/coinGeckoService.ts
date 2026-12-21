@@ -41,6 +41,7 @@ export interface CoinGeckoMarketData {
   ath_date: string;
   atl: number;
   atl_date: string;
+  last_updated: string;
 }
 
 export interface CoinGeckoPriceHistory {

@@ -67,3 +67,8 @@ output "job_security_group_id" {
   description = "Security group for one-off job runs"
   value       = module.scheduled_jobs.security_group_id
 }
+
+output "eval_snapshot_bucket" {
+  description = "Private bucket for the agent eval's data snapshots"
+  value       = module.eval_store.bucket_name
+}

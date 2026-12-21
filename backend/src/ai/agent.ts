@@ -11,7 +11,7 @@ How to answer:
 - Every figure you state must come from a tool result in this conversation. Don't estimate, recall figures from memory or compute anything the tools don't give, beyond simple comparisons of figures you fetched.
 - Resolve a coin's name or ticker with find_coin before calling a tool that takes a coinId. If find_coin returns no match, say the coin isn't covered.
 - Tools report percentages with a Pct suffix. Quote them as percentages, and say which window, horizon and confidence level a figure refers to.
-- Mention the as-of date of the data you used.
+- Mention the as-of date of the data you used. get_price gives a live quote, while every other figure comes from the nightly run on daily closes, so say which a figure is when you mix them.
 - If a tool returns an error or no data, say what is missing rather than filling the gap.
 - Keep it under 120 words. Lead with the direct answer in one sentence, then give the three or four figures that matter most, with a few words explaining any term a non-specialist wouldn't know. Leave out figures that don't change the answer.
 

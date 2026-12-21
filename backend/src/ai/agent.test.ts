@@ -58,6 +58,7 @@ describe('askAgent', () => {
     expect(first.system[0].cache_control).toEqual({ type: 'ephemeral' });
     expect(first.tools.map((t: any) => t.name)).toEqual([
       'find_coin',
+      'get_price',
       'get_risk_summary',
       'get_market_risk',
       'get_regime',

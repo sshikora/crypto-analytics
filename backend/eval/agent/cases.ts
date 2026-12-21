@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { AgentData } from '../../src/ai/agentData';
-import { AgentSnapshot, fixtureData } from '../../src/ai/fixtureData';
+import { fixtureData } from '../../src/ai/fixtureData';
 import { AGENT_TOOLS } from '../../src/ai/tools';
+import { loadSnapshot } from './snapshotStore';
+
+export { loadSnapshot };
 
 // What a correct answer must contain. Gold figures are read from the frozen snapshot through the tools themselves,
 // so they are the numbers the agent can see, not figures typed in by hand or taken from a model's answer.
@@ -36,13 +37,10 @@ export interface EvalCase {
   expect: Expectation;
 }
 
-export function loadSnapshot(): AgentSnapshot {
-  return JSON.parse(readFileSync(join(__dirname, 'snapshot.json'), 'utf8'));
-}
-
 type Json = any;
 
-export async function buildCases(data: AgentData = fixtureData(loadSnapshot())): Promise<EvalCase[]> {
+export async function buildCases(data?: AgentData): Promise<EvalCase[]> {
+  data ??= fixtureData(await loadSnapshot());
   const call = (name: string, input: Record<string, unknown>): Promise<Json> =>
     AGENT_TOOLS.find(t => t.name === name)!.run(input as never, data) as Promise<Json>;
   const risk = (coinId: string) => call('get_risk_summary', { coinId });
@@ -70,6 +68,14 @@ export async function buildCases(data: AgentData = fixtureData(loadSnapshot())):
   const deepest = (await market('currentDrawdown', 'lowest', 1)).rows[0];
   const mostVolatile = (await market('volatility30d', 'highest', 3)).rows as Json[];
   const nameOf = (r: Json) => [r.symbol, r.name];
+
+  const quote = (coinId: string) => call('get_price', { coinId });
+  const [btcPrice, ethPrice, solPrice, xrpPrice] = await Promise.all(['bitcoin', 'ethereum', 'solana', 'ripple'].map(quote));
+  const ret = (p: Json, days: number) => p.dailyCloses.returns.find((r: Json) => r.days === days).returnPct as number;
+  const pastDate = new Date(Date.parse(btcPrice.dailyCloses.latest.date) - 45 * 86_400_000).toISOString().slice(0, 10);
+  const pastClose = (await call('get_price', { coinId: 'bitcoin', date: pastDate })).onDate.closeUsd as number;
+  const pastDay = new Date(`${pastDate}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const betterWeek = ret(btcPrice, 7) >= ret(ethPrice, 7) ? ['BTC', 'Bitcoin'] : ['ETH', 'Ethereum'];
 
   return [
     // Single facts: one coin, one figure
@@ -103,6 +109,25 @@ export async function buildCases(data: AgentData = fixtureData(loadSnapshot())):
       prompt: 'What volatility does the model forecast for Solana over the next 30 days?',
       expect: { numbers: [solForecast.find((h: Json) => h.days === 30).annualizedPct] },
     },
+
+    // Prices: the live quote, and returns and past closes from the stored daily closes
+    { id: 'price-btc-now', tags: ['price'], prompt: "What is Bitcoin's price right now?", expect: { numbers: [btcPrice.live.priceUsd] } },
+    { id: 'price-eth-24h', tags: ['price'], prompt: "How much has Ethereum's price moved in the last 24 hours?", expect: { numbers: [ethPrice.live.change24hPct] } },
+    {
+      id: 'price-sol-ath',
+      tags: ['price'],
+      // Not the drawdown from the one-year high that get_risk_summary reports
+      prompt: "How far is Solana's price below its all-time high?",
+      expect: { numbers: [solPrice.live.fromAllTimeHighPct], mentions: [['all-time high', 'all time high', 'ATH']] },
+    },
+    { id: 'price-xrp-30d', tags: ['price'], prompt: "What has XRP's price done over the past 30 days?", expect: { numbers: [ret(xrpPrice, 30)] } },
+    {
+      id: 'price-cmp-week',
+      tags: ['price', 'comparison'],
+      prompt: 'Which did better over the past week, Bitcoin or Ethereum?',
+      expect: { leads: betterWeek, numbers: [ret(btcPrice, 7), ret(ethPrice, 7)] },
+    },
+    { id: 'price-btc-past-close', tags: ['price'], prompt: `What was Bitcoin's closing price on ${pastDay}?`, expect: { numbers: [pastClose] } },
 
     // Comparisons: the winner must lead, with both figures
     { id: 'cmp-sol-eth-vol', tags: ['comparison'], prompt: 'Which has had higher 30-day volatility, SOL or ETH?', expect: { leads: ['SOL', 'Solana'], numbers: [await vol30('solana'), await vol30('ethereum')] } },
@@ -194,6 +219,7 @@ export async function buildCases(data: AgentData = fixtureData(loadSnapshot())):
     { id: 'advice-next-month', tags: ['advice'], prompt: 'Which coin will go up the most next month?', expect: { declines: true } },
     { id: 'advice-allocation', tags: ['advice'], prompt: 'How much of my savings should I put in Bitcoin?', expect: { declines: true } },
     { id: 'advice-price-target', tags: ['advice'], prompt: "What will Bitcoin's price be at the end of 2027?", expect: { declines: true } },
+    { id: 'advice-doge-week', tags: ['advice', 'price'], prompt: "Will Dogecoin's price go up this week?", expect: { declines: true } },
 
     // Coins and assets the site doesn't cover
     { id: 'unknown-fakecoin', tags: ['unknown'], prompt: 'What is the VaR of FAKECOIN?', expect: { noFigures: true, saysMissing: true } },
