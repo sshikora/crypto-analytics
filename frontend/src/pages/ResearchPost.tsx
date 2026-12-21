@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 import { SEO } from '../components/SEO';
 import { Disclaimer } from '../components/Disclaimer';
+import { DataAttribution } from '../components/DataAttribution';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { findPost } from '../research/posts';
 import { track } from '../services/analytics';
@@ -56,6 +57,7 @@ export const ResearchPost = () => {
             By {AUTHOR} · {format(parseISO(post.date), 'MMMM d, yyyy')}
           </p>
           <Disclaimer />
+          <DataAttribution />
         </div>
         <Suspense fallback={<LoadingSpinner />}>
           <Body />

@@ -19,6 +19,7 @@ import { ForgotPassword } from './pages/ForgotPassword';
 import { LoadingSpinner } from './components/LoadingSpinner';
 import NotificationToast from './components/NotificationToast';
 import { Disclaimer } from './components/Disclaimer';
+import { DataAttribution } from './components/DataAttribution';
 import { apolloClient } from './services/apollo';
 import { store } from './store';
 import { AuthProvider } from './context/AuthContext';
@@ -83,6 +84,7 @@ function App() {
                   <footer className="border-t border-gray-200">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
                       <Disclaimer />
+                      <DataAttribution className="mt-2" />
                     </div>
                   </footer>
                 </div>

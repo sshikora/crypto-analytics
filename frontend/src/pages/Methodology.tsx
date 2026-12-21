@@ -133,8 +133,11 @@ export default function Methodology() {
 
           <Section id="data" title="Data and conventions" code={['backend/src/models/returns.ts']}>
             <p>
-              Prices are CoinGecko's daily snapshots at 00:00 UTC for the 100 largest coins by market cap, stored as they
-              arrive. Models use the last 365 days. Log returns are used for volatility models and simple returns for
+              Prices are{' '}
+              <a href="https://www.coingecko.com" target="_blank" rel="noreferrer" className="text-primary-600 hover:text-primary-700">
+                CoinGecko
+              </a>
+              's daily snapshots at 00:00 UTC for the 100 largest coins by market cap, stored as they arrive. Models use the last 365 days. Log returns are used for volatility models and simple returns for
               losses, since a position's dollar loss is exactly its simple return times its size.
             </p>
             <Formula tex="r_t = \ln\frac{P_t}{P_{t-1}}, \qquad R_t = \frac{P_t}{P_{t-1}} - 1" />

@@ -260,8 +260,12 @@ export const Help = () => {
             <div>
               <h3 className="font-semibold text-gray-800">Where does the data come from?</h3>
               <p className="text-gray-700 text-sm mt-1">
-                All cryptocurrency data is sourced from the CoinGecko API, providing real-time
-                and historical market data.
+                All market data is powered by{' '}
+                <a href="https://www.coingecko.com" target="_blank" rel="noreferrer" className="text-primary-600 hover:text-primary-700">
+                  CoinGecko
+                </a>
+                . Prices on the dashboard and coin pages come live from its API, and the risk figures, research and
+                portfolios are computed from its daily closing prices.
               </p>
             </div>
             <div>
