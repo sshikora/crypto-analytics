@@ -45,6 +45,10 @@ describe('reading figures', () => {
     expect(matches(cap, 1_745_000_000_000)).toBe(false);
     expect(matches(price, 87_432.1)).toBe(true);
     expect(figuresIn('Down 3.2% over 30 days; Bitcoin at $87,432.10').map(f => f.value)).toEqual([3.2, 30, 87432.1]);
+    // A comma after a figure ends it, rather than making it unreadable
+    expect(figuresIn('Bitcoin is at $45,989, down 1.42%, and ETH at 3,120.5, then 7, 30 and 90 days').map(f => f.value)).toEqual([
+      45989, 1.42, 3120.5, 7, 30, 90,
+    ]);
   });
 
   it('takes the first sentence without markdown', () => {

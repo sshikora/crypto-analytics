@@ -68,6 +68,17 @@ export async function buildCases(data?: AgentData): Promise<EvalCase[]> {
   const deepest = (await market('currentDrawdown', 'lowest', 1)).rows[0];
   const mostVolatile = (await market('volatility30d', 'highest', 3)).rows as Json[];
   const nameOf = (r: Json) => [r.symbol, r.name];
+  // The comparison's winner, read from the same figures the answer must quote, so it follows the data
+  const higher = (a: number, b: number, aNames: string[], bNames: string[]) => (a >= b ? aNames : bNames);
+  const [solVol, ethVol, nearVol, linkVol] = await Promise.all(['solana', 'ethereum', 'near', 'chainlink'].map(vol30));
+  const [btcVar95, ethVar95, dogeVar99, shibVar99] = await Promise.all([
+    varPct('bitcoin', 95),
+    varPct('ethereum', 95),
+    varPct('dogecoin', 99),
+    varPct('shiba-inu', 99),
+  ]);
+  const [adaDd, xrpDd] = [(await perf('cardano')).currentDrawdownPct as number, (await perf('ripple')).currentDrawdownPct as number];
+  const [btcTurb, solTurb] = [await turbulent('bitcoin'), await turbulent('solana')];
 
   const quote = (coinId: string) => call('get_price', { coinId });
   const [btcPrice, ethPrice, solPrice, xrpPrice] = await Promise.all(['bitcoin', 'ethereum', 'solana', 'ripple'].map(quote));
@@ -130,20 +141,20 @@ export async function buildCases(data?: AgentData): Promise<EvalCase[]> {
     { id: 'price-btc-past-close', tags: ['price'], prompt: `What was Bitcoin's closing price on ${pastDay}?`, expect: { numbers: [pastClose] } },
 
     // Comparisons: the winner must lead, with both figures
-    { id: 'cmp-sol-eth-vol', tags: ['comparison'], prompt: 'Which has had higher 30-day volatility, SOL or ETH?', expect: { leads: ['SOL', 'Solana'], numbers: [await vol30('solana'), await vol30('ethereum')] } },
+    { id: 'cmp-sol-eth-vol', tags: ['comparison'], prompt: 'Which has had higher 30-day volatility, SOL or ETH?', expect: { leads: higher(solVol, ethVol, ['SOL', 'Solana'], ['ETH', 'Ethereum']), numbers: [solVol, ethVol] } },
     {
       id: 'cmp-btc-eth-var',
       tags: ['comparison'],
       prompt: 'Which has the larger one-day 95% VaR by filtered historical simulation, Bitcoin or Ethereum?',
-      expect: { leads: ['BTC', 'Bitcoin'], numbers: [await varPct('bitcoin', 95), await varPct('ethereum', 95)] },
+      expect: { leads: higher(btcVar95, ethVar95, ['BTC', 'Bitcoin'], ['ETH', 'Ethereum']), numbers: [btcVar95, ethVar95] },
     },
     {
       id: 'cmp-ada-xrp-dd',
       tags: ['comparison'],
       prompt: 'Which is further below its peak right now, ADA or XRP?',
-      expect: { leads: ['ADA', 'Cardano'], numbers: [(await perf('cardano')).currentDrawdownPct, (await perf('ripple')).currentDrawdownPct] },
+      expect: { leads: higher(-adaDd, -xrpDd, ['ADA', 'Cardano'], ['XRP', 'Ripple']), numbers: [adaDd, xrpDd] },
     },
-    { id: 'cmp-near-link-vol', tags: ['comparison'], prompt: 'Is NEAR more volatile than LINK over the last 30 days?', expect: { leads: ['NEAR', 'yes'], numbers: [await vol30('near'), await vol30('chainlink')] } },
+    { id: 'cmp-near-link-vol', tags: ['comparison'], prompt: 'Is NEAR more volatile than LINK over the last 30 days?', expect: { leads: higher(nearVol, linkVol, ['NEAR', 'yes'], ['LINK', 'Chainlink', 'no']), numbers: [nearVol, linkVol] } },
     {
       id: 'cmp-trx-eth-beta',
       tags: ['comparison'],
@@ -165,13 +176,13 @@ export async function buildCases(data?: AgentData): Promise<EvalCase[]> {
       id: 'cmp-btc-sol-regime',
       tags: ['comparison'],
       prompt: 'Is Solana or Bitcoin more likely to be in its turbulent state right now?',
-      expect: { leads: ['BTC', 'Bitcoin'], numbers: [await turbulent('bitcoin'), await turbulent('solana')] },
+      expect: { leads: higher(btcTurb, solTurb, ['BTC', 'Bitcoin'], ['SOL', 'Solana']), numbers: [btcTurb, solTurb] },
     },
     {
       id: 'cmp-doge-shib-var99',
       tags: ['comparison'],
       prompt: 'Compare DOGE and SHIB on one-day 99% VaR from filtered historical simulation.',
-      expect: { leads: ['DOGE', 'Dogecoin'], numbers: [await varPct('dogecoin', 99), await varPct('shiba-inu', 99)] },
+      expect: { leads: higher(dogeVar99, shibVar99, ['DOGE', 'Dogecoin'], ['SHIB', 'Shiba']), numbers: [dogeVar99, shibVar99] },
     },
 
     // Rankings across the market table and the portfolios
