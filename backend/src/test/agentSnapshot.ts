@@ -31,6 +31,19 @@ export function agentSnapshot(): AgentSnapshot {
     ethereum: summarizeRisk('ethereum', eth, btc),
   };
   const asOf = btc[btc.length - 1].date;
+  const last = btc[btc.length - 1].price;
+  const bitcoinPrice = {
+    quotedAt: `${asOf}T14:05:00.000Z`,
+    priceUsd: last * 1.01,
+    change24hPct: 1.234,
+    high24hUsd: last * 1.02,
+    low24hUsd: last * 0.99,
+    marketCapUsd: last * 19_900_000,
+    volume24hUsd: last * 400_000,
+    allTimeHighUsd: last * 1.5,
+    allTimeHighDate: '2025-10-06',
+    closes: btc.slice(-367).map(p => ({ date: p.date, priceUsd: p.price })),
+  };
 
   return {
     coins: [
@@ -39,6 +52,7 @@ export function agentSnapshot(): AgentSnapshot {
       { coinId: 'solana', symbol: 'SOL', name: 'Solana', rank: 6 },
       { coinId: 'bitcoin-cash', symbol: 'BCH', name: 'Bitcoin Cash', rank: 15 },
     ],
+    prices: { bitcoin: bitcoinPrice },
     riskSummaries,
     marketRisk: {
       computedAt: `${asOf}T01:04:00Z`,

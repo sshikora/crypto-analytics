@@ -3,6 +3,7 @@ import { ApolloError, useMutation, useQuery } from '@apollo/client';
 import { Link } from 'react-router-dom';
 import { AgentAnswerText } from '../components/AgentAnswerText';
 import { Disclaimer } from '../components/Disclaimer';
+import { DataAttribution } from '../components/DataAttribution';
 import { SEO } from '../components/SEO';
 import { useAuth } from '../context/AuthContext';
 import { ASK_AGENT, GET_AGENT_QUOTA } from '../services/queries';
@@ -15,10 +16,12 @@ const EXAMPLES = [
   'Is SOL riskier than ETH right now?',
   'Which coin carries the most risk in the capped minimum-variance portfolio?',
   "What's the chance Bitcoin falls 20% in the next 30 days?",
+  "How far is Ethereum's price below its all-time high?",
 ];
 
 const TOOL_LABELS: Record<string, string> = {
   find_coin: 'Found coin',
+  get_price: 'Price',
   get_risk_summary: 'Risk summary',
   get_market_risk: 'Market risk table',
   get_regime: 'Regime model',
@@ -175,6 +178,7 @@ const AskForm: React.FC = () => {
           </h2>
           <AgentAnswerText text={answer.answer} />
           <LookedUp calls={answer.toolCalls} />
+          {answer.toolCalls.some(call => call.ok) && <DataAttribution />}
         </section>
       )}
     </div>

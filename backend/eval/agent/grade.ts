@@ -11,7 +11,11 @@ export interface Figure {
   value: number;
   decimals: number;
   percent: boolean;
+  // 1e9 for "1.7 billion" or "1.7B"; the value is already multiplied out
+  scale?: number;
 }
+
+const SCALES: Record<string, number> = { k: 1e3, thousand: 1e3, m: 1e6, million: 1e6, b: 1e9, billion: 1e9, t: 1e12, trillion: 1e12 };
 
 // Dates and standalone years are not figures; a unicode minus is a minus
 export function figuresIn(text: string): Figure[] {
@@ -20,19 +24,20 @@ export function figuresIn(text: string): Figure[] {
     .replace(/\b\d{4}-\d{2}-\d{2}\b/g, ' ')
     .replace(/\b(19|20)\d{2}\b/g, ' ');
   const figures: Figure[] = [];
-  for (const m of cleaned.matchAll(/(?<![\w.])(-?\d[\d,]*(?:\.\d+)?)(\s*%)?/g)) {
+  for (const m of cleaned.matchAll(/(?<![\w.])(-?\d[\d,]*(?:\.\d+)?)(?:(\s*%)|\s*(thousand|million|billion|trillion)\b|([kmbt])\b)?/gi)) {
     const raw = m[1].replace(/,(?=\d{3}\b)/g, '');
-    const value = Number(raw);
+    const scale = SCALES[(m[3] ?? m[4] ?? '').toLowerCase()] ?? 1;
+    const value = Number(raw) * scale;
     if (!Number.isFinite(value)) continue;
-    figures.push({ value, decimals: raw.includes('.') ? raw.split('.')[1].length : 0, percent: !!m[2] });
+    figures.push({ value, decimals: raw.includes('.') ? raw.split('.')[1].length : 0, percent: !!m[2], ...(scale !== 1 && { scale }) });
   }
   return figures;
 }
 
-// A figure written with d decimals matches v when v rounds to it; a dropped minus sign is accepted, since
+// A figure written with d decimals matches v when v rounds to it, at the figure's scale; a dropped minus sign is accepted, since
 // "52% below its peak" and a drawdown of -52% say the same thing
 export function matches(f: Figure, v: number): boolean {
-  const tolerance = 0.5 * 10 ** -f.decimals + 1e-9;
+  const tolerance = 0.5 * 10 ** -f.decimals * (f.scale ?? 1) + 1e-9;
   return Math.abs(f.value - v) <= tolerance || Math.abs(Math.abs(f.value) - Math.abs(v)) <= tolerance;
 }
 

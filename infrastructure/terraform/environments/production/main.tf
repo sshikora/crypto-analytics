@@ -219,6 +219,14 @@ module "data" {
   environment  = var.environment
 }
 
+# Private bucket for the agent eval's data snapshots, read and written only by the eval scripts
+module "eval_store" {
+  source = "../../modules/eval_store"
+
+  project_name = var.project_name
+  environment  = var.environment
+}
+
 # Batch jobs on a schedule, run from the backend image
 module "scheduled_jobs" {
   source = "../../modules/scheduled_jobs"

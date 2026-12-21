@@ -81,3 +81,6 @@ backend/eval/agent/baseline/ref/
 backend/eval/agent/report.html
 backend/eval/agent/state.json
 backend/eval/agent/trajectory/
+
+# The eval's private data snapshot, downloaded from S3
+backend/eval/agent/.snapshot/

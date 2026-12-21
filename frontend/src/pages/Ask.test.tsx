@@ -78,6 +78,7 @@ describe('Ask', () => {
           complete: true,
           toolCalls: [
             { name: 'find_coin', input: '{"query":"SOL"}', ok: true },
+            { name: 'get_price', input: '{"coinId":"solana"}', ok: true },
             { name: 'get_risk_summary', input: '{"coinId":"solana"}', ok: true },
             { name: 'get_regime', input: '{"coinId":"open-usd"}', ok: false },
           ],
@@ -92,6 +93,8 @@ describe('Ask', () => {
     expect(screen.getByText(/Risk summary/)).toHaveTextContent('Risk summary · solana');
     expect(screen.getByText(/Found coin/)).toHaveTextContent('Found coin · "SOL"');
     expect(screen.getByText(/Regime model/)).toHaveTextContent('(no data)');
+    expect(screen.getByText(/^Price/)).toHaveTextContent('Price · solana');
+    expect(screen.getByRole('link', { name: 'CoinGecko' })).toHaveAttribute('href', 'https://www.coingecko.com');
   });
 
   it('shows the server message when the daily limit is reached, and disables asking at zero', () => {

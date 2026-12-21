@@ -17,11 +17,12 @@ async function connect() {
 }
 
 describe('MCP server', () => {
-  it('lists the seven read-only tools with their input schemas', async () => {
+  it('lists the eight read-only tools with their input schemas', async () => {
     const { tools } = await (await connect()).listTools();
 
     expect(tools.map(t => t.name)).toEqual([
       'find_coin',
+      'get_price',
       'get_risk_summary',
       'get_market_risk',
       'get_regime',

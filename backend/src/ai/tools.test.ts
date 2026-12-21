@@ -42,6 +42,39 @@ describe('agent tools', () => {
     expect(JSON.stringify(out).length).toBeLessThan(4000);
   });
 
+  it('gives the live quote and returns from the stored daily closes', async () => {
+    const out = (await run('get_price', { coinId: 'bitcoin' })) as any;
+    const stored = snapshot.prices!.bitcoin;
+    const closes = stored.closes;
+    const latest = closes[closes.length - 1];
+
+    expect(out.live.priceUsd).toBe(Number(stored.priceUsd.toPrecision(6)));
+    expect(out.live.change24hPct).toBe(1.23);
+    expect(out.live.fromAllTimeHighPct).toBeCloseTo((1.01 / 1.5 - 1) * 100, 1);
+    expect(out.dailyCloses.latest).toEqual({ date: latest.date, closeUsd: Number(latest.priceUsd.toPrecision(6)) });
+    const week = out.dailyCloses.returns.find((r: any) => r.days === 7);
+    const weekAgo = closes[closes.length - 8];
+    expect(week.fromDate).toBe(weekAgo.date);
+    expect(week.returnPct).toBeCloseTo((latest.priceUsd / weekAgo.priceUsd - 1) * 100, 1);
+    expect(out.dailyCloses.returns.map((r: any) => r.days)).toEqual([7, 30, 90, 365]);
+    expect(out.dailyCloses.yearHigh.closeUsd).toBe(Number(Math.max(...closes.map(c => c.priceUsd)).toPrecision(6)));
+    expect(out.onDate).toBeUndefined();
+  });
+
+  it("gives a past day's close, and says which dates are stored when it has none", async () => {
+    const closes = snapshot.prices!.bitcoin.closes;
+    const day = closes[100];
+    expect(((await run('get_price', { coinId: 'bitcoin', date: day.date })) as any).onDate).toEqual({
+      date: day.date,
+      closeUsd: Number(day.priceUsd.toPrecision(6)),
+    });
+    await expect(run('get_price', { coinId: 'bitcoin', date: '2019-01-01' })).rejects.toThrow(
+      `No daily close is stored for Bitcoin on 2019-01-01; stored closes run from ${closes[0].date} to ${closes[closes.length - 1].date}.`
+    );
+    await expect(run('get_price', { coinId: 'solana' })).rejects.toThrow(/No price is stored for Solana/);
+    expect(() => tool('get_price').inputSchema.parse({ coinId: 'bitcoin', date: 'last Tuesday' })).toThrow();
+  });
+
   it('ranks the market table and fills in names', async () => {
     const out = (await run('get_market_risk', { sortBy: 'volatility30d', order: 'highest', limit: 2 })) as any;
     expect(out.rows.map((r: any) => r.symbol)).toEqual(['SOL', 'ETH']);

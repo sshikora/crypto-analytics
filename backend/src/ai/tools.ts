@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AgentData, CoinRef } from './agentData';
+import { AgentData, CoinPrice, CoinRef, DailyClose } from './agentData';
 import { MarketRiskRow, RegimeModel, RiskSummary } from '../services/riskService';
 import { PortfolioSnapshot, PortfolioStrategy } from '../services/portfolioService';
 import { Scenario, ScenarioModelName } from '../services/scenarioService';
@@ -14,6 +14,8 @@ const round = (x: number, digits = 2) => Number(x.toFixed(digits));
 const pct = (fraction: number) => round(fraction * 100);
 const pctOrNull = (fraction: number | null | undefined) => (fraction == null ? null : pct(fraction));
 const alreadyPct = (percent: number | null | undefined) => (percent == null ? null : round(percent));
+// Prices run from six figures to a few millionths of a dollar, so they keep six significant digits, not two decimals
+const usd = (x: number | null | undefined) => (x == null ? null : Number(x.toPrecision(6)));
 
 export interface AgentTool<S extends z.ZodObject = z.ZodObject> {
   name: string;
@@ -220,6 +222,58 @@ export function summarizePortfoliosForAgent(p: PortfolioSnapshot, strategy: Port
   };
 }
 
+const RETURN_WINDOWS = [7, 30, 90, 365];
+
+function daysBefore(date: string, days: number): string {
+  return new Date(Date.parse(date) - days * 86_400_000).toISOString().slice(0, 10);
+}
+
+export function summarizePriceForAgent(coin: CoinRef, p: CoinPrice, date?: string) {
+  const byDate = new Map(p.closes.map(c => [c.date, c.priceUsd]));
+  const last: DailyClose | undefined = p.closes.at(-1);
+  let onDate: { date: string; closeUsd: number | null } | undefined;
+  if (date) {
+    if (!byDate.has(date)) {
+      const range = p.closes.length ? `from ${p.closes[0].date} to ${last!.date}` : 'none yet';
+      throw new Error(`No daily close is stored for ${coin.name} on ${date}; stored closes run ${range}.`);
+    }
+    onDate = { date, closeUsd: usd(byDate.get(date)) };
+  }
+  const high = p.closes.reduce<DailyClose | undefined>((h, c) => (!h || c.priceUsd > h.priceUsd ? c : h), undefined);
+  const low = p.closes.reduce<DailyClose | undefined>((l, c) => (!l || c.priceUsd < l.priceUsd ? c : l), undefined);
+
+  return {
+    coin,
+    live: {
+      note: "CoinGecko's current quote, refreshed every few minutes; change24hPct is the move over the last 24 hours",
+      quotedAt: p.quotedAt,
+      priceUsd: usd(p.priceUsd),
+      change24hPct: alreadyPct(p.change24hPct),
+      high24hUsd: usd(p.high24hUsd),
+      low24hUsd: usd(p.low24hUsd),
+      marketCapUsd: usd(p.marketCapUsd),
+      volume24hUsd: usd(p.volume24hUsd),
+      allTimeHighUsd: usd(p.allTimeHighUsd),
+      allTimeHighDate: p.allTimeHighDate,
+      fromAllTimeHighPct: p.allTimeHighUsd ? pct(p.priceUsd / p.allTimeHighUsd - 1) : null,
+    },
+    dailyCloses: last && {
+      note:
+        'Closes at 00:00 UTC, stored nightly for the past year. Returns run from the close the given number of days ' +
+        "before the latest close to the latest close. The year's high and low are of these closes, not of intraday prices.",
+      latest: { date: last.date, closeUsd: usd(last.priceUsd) },
+      returns: RETURN_WINDOWS.flatMap(days => {
+        const fromDate = daysBefore(last.date, days);
+        const from = byDate.get(fromDate);
+        return from ? [{ days, fromDate, fromCloseUsd: usd(from), returnPct: pct(last.priceUsd / from - 1) }] : [];
+      }),
+      yearHigh: { date: high!.date, closeUsd: usd(high!.priceUsd) },
+      yearLow: { date: low!.date, closeUsd: usd(low!.priceUsd) },
+    },
+    ...(onDate && { onDate }),
+  };
+}
+
 const MARKET_SORTS = ['volatility30d', 'valueAtRisk95', 'currentDrawdown'] as const;
 
 export function rankMarketRisk(
@@ -260,6 +314,29 @@ const findCoin: AgentTool = {
     const exact = coins.filter(c => c.symbol.toLowerCase() === q || c.coinId === q || c.name.toLowerCase() === q);
     const partial = coins.filter(c => !exact.includes(c) && c.name.toLowerCase().includes(q));
     return { matches: [...exact, ...partial].slice(0, 5) };
+  },
+};
+
+const priceInput = coinIdInput.extend({
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .describe("A past date, YYYY-MM-DD, to include that day's close; omit it for the latest figures"),
+});
+
+const getPrice: AgentTool<typeof priceInput> = {
+  name: 'get_price',
+  description:
+    "One coin's live price from CoinGecko with its 24-hour change, market cap, volume and all-time high, and its " +
+    'daily closes over the past year: returns over 7, 30, 90 and 365 days, the high and low close, and the close on a ' +
+    'given date.',
+  inputSchema: priceInput,
+  async run({ coinId, date }, data) {
+    const coin = await knownCoin(data, coinId);
+    const price = await data.price(coinId);
+    if (!price) noData('price', coin);
+    return summarizePriceForAgent(coin, price, date);
   },
 };
 
@@ -370,6 +447,7 @@ const getPortfolios: AgentTool<typeof portfolioInput> = {
 
 export const AGENT_TOOLS: AgentTool[] = [
   findCoin,
+  getPrice,
   getRiskSummary,
   getMarketRisk,
   getRegime,

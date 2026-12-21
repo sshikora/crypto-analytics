@@ -157,7 +157,7 @@ async function deps() {
   if (!apiKey) throw new Error('CQL_ANTHROPIC_API_KEY is not set in backend/.env');
   // Retries are the runner's (withBackoff), so they are counted per row; the SDK makes one attempt
   const client = new Anthropic({ apiKey, maxRetries: 0, timeout: 180_000 });
-  shared = { client, agent, grade, data: fixtures.fixtureData(cases.loadSnapshot()), cases };
+  shared = { client, agent, grade, data: fixtures.fixtureData(await cases.loadSnapshot()), cases };
   return shared;
 }
 

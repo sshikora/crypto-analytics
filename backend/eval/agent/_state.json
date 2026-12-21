@@ -56,7 +56,7 @@
     "src/ai/fixtureData.ts",
     "eval/agent/cases.ts",
     "eval/agent/grade.ts",
-    "eval/agent/snapshot.json",
+    "eval/agent/snapshot.ref.json",
     "eval/agent/variants.json"
   ],
   "harness_sha": "af6a2c1e643b6548b5251af1bd3b0b063a127b98a61ff8b7462043cdb9848529"
