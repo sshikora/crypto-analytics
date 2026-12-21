@@ -24,8 +24,8 @@ export function figuresIn(text: string): Figure[] {
     .replace(/\b\d{4}-\d{2}-\d{2}\b/g, ' ')
     .replace(/\b(19|20)\d{2}\b/g, ' ');
   const figures: Figure[] = [];
-  for (const m of cleaned.matchAll(/(?<![\w.])(-?\d[\d,]*(?:\.\d+)?)(?:(\s*%)|\s*(thousand|million|billion|trillion)\b|([kmbt])\b)?/gi)) {
-    const raw = m[1].replace(/,(?=\d{3}\b)/g, '');
+  for (const m of cleaned.matchAll(/(?<![\w.])(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(?:(\s*%)|\s*(thousand|million|billion|trillion)\b|([kmbt])\b)?/gi)) {
+    const raw = m[1].replace(/,/g, '');
     const scale = SCALES[(m[3] ?? m[4] ?? '').toLowerCase()] ?? 1;
     const value = Number(raw) * scale;
     if (!Number.isFinite(value)) continue;
