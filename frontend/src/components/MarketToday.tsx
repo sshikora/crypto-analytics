@@ -59,7 +59,8 @@ export const MarketToday: React.FC<MarketTodayProps> = ({ coins, totalCoins, com
         </h2>
         <p className="text-xs text-gray-500">
           {coins.length} of the {totalCoins} largest coins, stablecoins left out · models as of{' '}
-          {format(parseISO(computedAt), 'MMM d, yyyy')}
+          {/* The run's UTC date, like every other model date on the site; in US time zones the 01:00 UTC run falls on the previous evening */}
+          {format(parseISO(computedAt.slice(0, 10)), 'MMM d, yyyy')}
         </p>
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
