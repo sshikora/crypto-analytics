@@ -245,7 +245,9 @@ export function summarizePriceForAgent(coin: CoinRef, p: CoinPrice, date?: strin
   return {
     coin,
     live: {
-      note: "CoinGecko's current quote, refreshed every few minutes; change24hPct is the move over the last 24 hours",
+      note:
+        "CoinGecko's current quote, refreshed every few minutes; change24hPct is the move over the last 24 hours. " +
+        'CoinGecko updates high24hUsd and low24hUsd separately from priceUsd, so the price can sit slightly outside that range; that is a timing gap in the data, not a market move.',
       quotedAt: p.quotedAt,
       priceUsd: usd(p.priceUsd),
       change24hPct: alreadyPct(p.change24hPct),
