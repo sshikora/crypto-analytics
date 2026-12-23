@@ -32,6 +32,9 @@ function oracle(c: EvalCase): string {
 describe('reading figures', () => {
   it('finds figures, skipping dates and years, and honours the rounding written', () => {
     expect(figuresIn('Down 52.29% since 2026-10-12, worse than in 2025; beta 1.1, VaR −4.4%').map(f => f.value)).toEqual([52.29, 1.1, -4.4]);
+    expect(figuresIn('From the run of 21 Dec 2026, as of 21 December 2026, on December 21st and Sept. 3: 41%').map(f => f.value)).toEqual([41]);
+    expect(figuresIn('Across 30 Markets, 12 Decembers').map(f => f.value)).toEqual([30, 12]);
+    expect(figuresIn('From 14 to 21 December, Dec 14–21 and December 14 through 21, up 4.88%').map(f => f.value)).toEqual([4.88]);
     expect(matches({ value: 84, decimals: 0, percent: true }, 84.42)).toBe(true);
     expect(matches({ value: 84.4, decimals: 1, percent: true }, 84.42)).toBe(true);
     expect(matches({ value: 85, decimals: 0, percent: true }, 84.42)).toBe(false);
@@ -125,6 +128,12 @@ describe('grounding', () => {
     expect(ungroundedFigures('36.71% against 52.89%, roughly 31% lower.', 'q', data)).toEqual([]);
     // Direction is the judge's to check: 44% is right as "higher", so code accepts it either way
     expect(ungroundedFigures('36.71% against 52.89%, roughly 57% lower.', 'q', data).map(f => f.value)).toEqual([57]);
+  });
+
+  it('accepts the share above a percentile', () => {
+    const data: ToolCallRecord[] = [{ name: 't', input: {}, ok: true, output: { regime: { vol30dPercentilePct: 98.21 }, other: 40 } }];
+    expect(ungroundedFigures('Only 1.79% of windows were more volatile.', 'q', data)).toEqual([]);
+    expect(ungroundedFigures('Only 60% of windows were calmer.', 'q', data).map(f => f.value)).toEqual([60]);
   });
 
   it('flags a figure with no source', () => {

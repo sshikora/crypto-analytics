@@ -17,11 +17,19 @@ export interface Figure {
 
 const SCALES: Record<string, number> = { k: 1e3, thousand: 1e3, m: 1e6, million: 1e6, b: 1e9, billion: 1e9, t: 1e12, trillion: 1e12 };
 
-// Dates and standalone years are not figures; a unicode minus is a minus
+const MONTH =
+  '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b\\.?';
+const DAY = '\\d{1,2}(?:st|nd|rd|th)?';
+const DAYS = `${DAY}(?:\\s*(?:-|–|to|and|through)\\s*${DAY})?`;
+const DAY_OF_MONTH = new RegExp(`\\b${DAYS}\\s+${MONTH}|${MONTH}\\s+${DAYS}\\b`, 'g');
+
+// Dates and standalone years are not figures, whether written 2026-12-21, 21 Dec, December 21 or 14 to 21 December;
+// a unicode minus is a minus
 export function figuresIn(text: string): Figure[] {
   const cleaned = text
     .replace(/−/g, '-')
     .replace(/\b\d{4}-\d{2}-\d{2}\b/g, ' ')
+    .replace(DAY_OF_MONTH, ' ')
     .replace(/\b(19|20)\d{2}\b/g, ' ');
   const figures: Figure[] = [];
   for (const m of cleaned.matchAll(/(?<![\w.])(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(?:(\s*%)|\s*(thousand|million|billion|trillion)\b|([kmbt])\b)?/gi)) {
@@ -49,6 +57,17 @@ function numbersInJson(value: unknown, out: number[] = []): number[] {
   return out;
 }
 
+// A percentile is the share at or below a value, so 100 minus it is the share above, as in "only 1.79% were higher"
+function percentileComplements(value: unknown, out: number[] = []): number[] {
+  if (Array.isArray(value)) for (const v of value) percentileComplements(v, out);
+  else if (value && typeof value === 'object')
+    for (const [key, v] of Object.entries(value)) {
+      if (/percentile/i.test(key) && typeof v === 'number') out.push(100 - v);
+      else percentileComplements(v, out);
+    }
+  return out;
+}
+
 const TOOL_TEXT_NUMBERS = AGENT_TOOLS.flatMap(t => figuresIn(t.description).map(f => f.value));
 
 // Every figure in the answer must come from a tool result in this run, the question, or the tool descriptions;
@@ -63,7 +82,8 @@ export function ungroundedFigures(answer: string, question: string, toolCalls: T
   const restated = [90, 95, 99]
     .filter(c => base.includes(c) || figuresIn(answer).some(f => f.value === c))
     .flatMap(c => [100 / (100 - c), 100 / (100 - c) - 1, 100 - c]);
-  const sources = [...base, ...restated];
+  const complements = toolCalls.filter(c => c.ok).flatMap(c => percentileComplements(c.output));
+  const sources = [...base, ...restated, ...complements];
   const figures = figuresIn(answer);
   const direct = (f: Figure) => (Number.isInteger(f.value) && Math.abs(f.value) <= 10) || sources.some(v => matches(f, v));
   // Differences are taken between the source values the stated figures refer to, so a gap computed before rounding
