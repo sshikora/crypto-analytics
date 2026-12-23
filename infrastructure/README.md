@@ -37,7 +37,7 @@ export TF_VAR_google_dkim_value="$(aws route53 list-resource-record-sets \
   --query "ResourceRecordSets[?Type=='TXT' && starts_with(Name,'google._domainkey')].ResourceRecords[0].Value" \
   --output text | sed -E 's/" "//g; s/^"//; s/"$//')"
 
-tofu plan -var-file=terraform.tfvars.cost-optimized -out=change.tfplan
+tofu plan -out=change.tfplan
 tofu apply change.tfplan
 ```
 

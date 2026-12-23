@@ -62,9 +62,7 @@ jobs:
         env:
           TF_VAR_google_dkim_value: ${{ secrets.GOOGLE_DKIM_VALUE }}
         run: |
-          tofu plan \
-            -out=tfplan \
-            -var-file=terraform.tfvars.cost-optimized
+          tofu plan -out=tfplan
         continue-on-error: false
 
       - name: Terraform Apply
