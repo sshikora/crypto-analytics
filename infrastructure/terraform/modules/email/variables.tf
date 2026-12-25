@@ -13,6 +13,12 @@ variable "route53_zone_id" {
   type        = string
 }
 
+variable "apex_txt_records" {
+  description = "Other TXT values for the domain itself, such as search engine verification; they share one record with SPF"
+  type        = list(string)
+  default     = []
+}
+
 variable "google_dkim_value" {
   description = "Google Workspace DKIM TXT record value (get from Google admin console)"
   type        = string

@@ -72,6 +72,8 @@ module "email" {
   environment       = var.environment
   route53_zone_id   = module.route53.zone_id
   google_dkim_value = var.google_dkim_value
+  # Google Search Console domain verification; keep it, or Search Console loses the site
+  apex_txt_records = ["google-site-verification=bwnJgEAa4JbcyXxrZkSYiKhl2d-BeZlMuQZKQxSfACY"]
 }
 
 # GitHub Actions OIDC roles for deploys and infrastructure changes

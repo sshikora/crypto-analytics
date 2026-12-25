@@ -50,10 +50,11 @@ resource "aws_route53_record" "spf" {
   name    = var.domain_name
   type    = "TXT"
   ttl     = 300
-  records = [
+  records = concat(
     # Includes both Google and Amazon SES
-    "v=spf1 include:_spf.google.com include:amazonses.com ~all"
-  ]
+    ["v=spf1 include:_spf.google.com include:amazonses.com ~all"],
+    var.apex_txt_records
+  )
 }
 
 # ==========================================
