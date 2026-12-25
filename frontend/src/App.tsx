@@ -85,6 +85,12 @@ function App() {
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
                       <Disclaimer />
                       <DataAttribution className="mt-2" />
+                      <p className="mt-2 text-xs text-gray-500">
+                        Built by{' '}
+                        <a href="https://moretosay.org" target="_blank" rel="noopener" className="underline hover:text-gray-700">
+                          More to Say
+                        </a>
+                      </p>
                     </div>
                   </footer>
                 </div>
