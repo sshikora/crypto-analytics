@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, ReactNode, Suspense, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
-import { ApolloProvider } from '@apollo/client';
+import { ApolloClient, ApolloProvider, NormalizedCacheObject } from '@apollo/client';
 import { Provider } from 'react-redux';
-import { HelmetProvider } from 'react-helmet-async';
+import { HelmetProvider, HelmetServerState } from 'react-helmet-async';
 import { Header } from './components/Header';
 import { Dashboard } from './pages/Dashboard';
 import { CryptoDetail } from './pages/CryptoDetail';
@@ -46,61 +46,82 @@ function PageViewTracker() {
   return null;
 }
 
-function App() {
+interface AppProvidersProps {
+  children: ReactNode;
+  client?: ApolloClient<NormalizedCacheObject>;
+  helmetContext?: { helmet?: HelmetServerState };
+}
+
+// The prerender renders the same tree with its own router, Apollo client and Helmet context
+export function AppProviders({ children, client = apolloClient, helmetContext }: AppProvidersProps) {
   return (
-    <HelmetProvider>
-      <ApolloProvider client={apolloClient}>
+    <HelmetProvider context={helmetContext}>
+      <ApolloProvider client={client}>
         <Provider store={store}>
           <AuthProvider>
-            <NotificationProvider>
-              <Router>
-                <PageViewTracker />
-                <div className="min-h-screen bg-gray-50">
-                  <Header />
-                  <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                    <Routes>
-                      <Route path="/" element={<Dashboard />} />
-                      <Route path="/markets" element={<Markets />} />
-                      <Route path="/portfolios" element={<Portfolios />} />
-                      <Route path="/ask" element={<Ask />} />
-                      <Route path="/about" element={<About />} />
-                      <Route path="/help" element={<Help />} />
-                      <Route
-                        path="/methodology"
-                        element={
-                          <Suspense fallback={<LoadingSpinner />}>
-                            <Methodology />
-                          </Suspense>
-                        }
-                      />
-                      <Route path="/research" element={<Research />} />
-                      <Route path="/research/:slug" element={<ResearchPost />} />
-                      <Route path="/crypto/:symbol" element={<CryptoDetail />} />
-                      <Route path="/login" element={<Login />} />
-                      <Route path="/signup" element={<SignUp />} />
-                      <Route path="/forgot-password" element={<ForgotPassword />} />
-                    </Routes>
-                  </main>
-                  <footer className="border-t border-gray-200">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-                      <Disclaimer />
-                      <DataAttribution className="mt-2" />
-                      <p className="mt-2 text-xs text-gray-500">
-                        Built by{' '}
-                        <a href="https://moretosay.org" target="_blank" rel="noopener" className="underline hover:text-gray-700">
-                          More to Say
-                        </a>
-                      </p>
-                    </div>
-                  </footer>
-                </div>
-                <NotificationToast />
-              </Router>
-            </NotificationProvider>
+            <NotificationProvider>{children}</NotificationProvider>
           </AuthProvider>
         </Provider>
       </ApolloProvider>
     </HelmetProvider>
+  );
+}
+
+export function AppLayout() {
+  return (
+    <>
+      <PageViewTracker />
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/markets" element={<Markets />} />
+            <Route path="/portfolios" element={<Portfolios />} />
+            <Route path="/ask" element={<Ask />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/help" element={<Help />} />
+            <Route
+              path="/methodology"
+              element={
+                <Suspense fallback={<LoadingSpinner />}>
+                  <Methodology />
+                </Suspense>
+              }
+            />
+            <Route path="/research" element={<Research />} />
+            <Route path="/research/:slug" element={<ResearchPost />} />
+            <Route path="/crypto/:symbol" element={<CryptoDetail />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<SignUp />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+          </Routes>
+        </main>
+        <footer className="border-t border-gray-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <Disclaimer />
+            <DataAttribution className="mt-2" />
+            <p className="mt-2 text-xs text-gray-500">
+              Built by{' '}
+              <a href="https://moretosay.org" target="_blank" rel="noopener" className="underline hover:text-gray-700">
+                More to Say
+              </a>
+            </p>
+          </div>
+        </footer>
+      </div>
+      <NotificationToast />
+    </>
+  );
+}
+
+function App() {
+  return (
+    <AppProviders>
+      <Router>
+        <AppLayout />
+      </Router>
+    </AppProviders>
   );
 }
 

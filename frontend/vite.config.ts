@@ -9,6 +9,14 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    // scripts/prerender.mjs reads it to find the formula styles, then deletes it
+    manifest: true,
+  },
+  ssr: {
+    // Some dependencies don't load as Node ES modules, so the prerender bundles them all
+    noExternal: true,
+  },
   server: {
     port: 3000,
     proxy: {
