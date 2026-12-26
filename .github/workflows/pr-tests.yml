@@ -36,6 +36,11 @@ jobs:
         working-directory: ./frontend
         run: npm run test:coverage
 
+      # The build prerenders the content pages and fails if one lacks its own canonical or its text
+      - name: Build
+        working-directory: ./frontend
+        run: npm run build
+
       # Writes the report to the run summary instead of a PR comment, which would email the PR author.
       - name: Report coverage
         uses: davelosert/vitest-coverage-report-action@v2
