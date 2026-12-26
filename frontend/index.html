@@ -5,32 +5,26 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Primary Meta Tags -->
+    <!-- Page tags: the prerender puts each page's own here, and data-rh lets react-helmet-async replace them in the
+         browser. No canonical, since this file is also served for every route that isn't prerendered. -->
+    <!--page-head-->
     <title>CryptoQuantLab - Real-Time Cryptocurrency Analytics & Market Data</title>
-    <meta name="title" content="CryptoQuantLab - Real-Time Cryptocurrency Analytics & Market Data" />
-    <meta name="description" content="Track live cryptocurrency prices, market caps, and trading volumes. Analyze Bitcoin, Ethereum, and 50+ cryptocurrencies with interactive charts and real-time data." />
-    <meta name="keywords" content="cryptocurrency, crypto, bitcoin, ethereum, BTC, ETH, crypto analytics, cryptocurrency prices, market cap, trading volume, crypto charts, blockchain, digital currency, crypto market data" />
+    <meta data-rh="true" name="title" content="CryptoQuantLab - Real-Time Cryptocurrency Analytics & Market Data" />
+    <meta data-rh="true" name="description" content="Track live cryptocurrency prices, market caps, and trading volumes. Analyze Bitcoin, Ethereum, and 50+ cryptocurrencies with interactive charts and real-time data." />
+    <meta data-rh="true" name="keywords" content="cryptocurrency, crypto, bitcoin, ethereum, BTC, ETH, crypto analytics, cryptocurrency prices, market cap, trading volume, crypto charts, blockchain, digital currency, crypto market data" />
+    <meta data-rh="true" property="og:type" content="website" />
+    <meta data-rh="true" property="og:title" content="CryptoQuantLab - Real-Time Cryptocurrency Analytics" />
+    <meta data-rh="true" property="og:description" content="Track live cryptocurrency prices, market caps, and trading volumes. Analyze Bitcoin, Ethereum, and 50+ cryptocurrencies with interactive charts." />
+    <meta data-rh="true" property="og:image" content="https://cryptoquantlab.com/og-image.jpg" />
+    <meta data-rh="true" property="twitter:card" content="summary_large_image" />
+    <meta data-rh="true" property="twitter:title" content="CryptoQuantLab - Real-Time Cryptocurrency Analytics" />
+    <meta data-rh="true" property="twitter:description" content="Track live cryptocurrency prices, market caps, and trading volumes. Analyze Bitcoin, Ethereum, and 50+ cryptocurrencies." />
+    <meta data-rh="true" property="twitter:image" content="https://cryptoquantlab.com/og-image.jpg" />
+    <!--/page-head-->
     <meta name="author" content="CryptoQuantLab" />
     <meta name="robots" content="index, follow" />
     <meta name="language" content="English" />
-
-    <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://cryptoquantlab.com/" />
-    <meta property="og:title" content="CryptoQuantLab - Real-Time Cryptocurrency Analytics" />
-    <meta property="og:description" content="Track live cryptocurrency prices, market caps, and trading volumes. Analyze Bitcoin, Ethereum, and 50+ cryptocurrencies with interactive charts." />
-    <meta property="og:image" content="https://cryptoquantlab.com/og-image.jpg" />
     <meta property="og:site_name" content="CryptoQuantLab" />
-
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://cryptoquantlab.com/" />
-    <meta property="twitter:title" content="CryptoQuantLab - Real-Time Cryptocurrency Analytics" />
-    <meta property="twitter:description" content="Track live cryptocurrency prices, market caps, and trading volumes. Analyze Bitcoin, Ethereum, and 50+ cryptocurrencies." />
-    <meta property="twitter:image" content="https://cryptoquantlab.com/og-image.jpg" />
-
-    <!-- Canonical URL -->
-    <link rel="canonical" href="https://cryptoquantlab.com/" />
 
     <!-- Additional SEO -->
     <meta name="theme-color" content="#3b82f6" />

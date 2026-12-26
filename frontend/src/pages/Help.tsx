@@ -1,16 +1,14 @@
-import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
+import { SEO } from '../components/SEO';
 
 export const Help = () => {
   return (
     <>
-      <Helmet>
-        <title>Help - Crypto Quant Lab</title>
-        <meta
-          name="description"
-          content="Learn how to use Crypto Quant Lab — dashboard, markets, charts, moving averages, and notification alerts."
-        />
-      </Helmet>
+      <SEO
+        title="Help | CryptoQuantLab"
+        description="Learn how to use CryptoQuantLab — dashboard, markets, charts, moving averages, and notification alerts."
+        canonicalUrl="/help"
+      />
 
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="card">
