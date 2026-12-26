@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PRERENDER_ROUTES } from './prerenderRoutes';
+import { PRERENDER_ROUTES, sitemapEntries } from './prerenderRoutes';
 import { POSTS } from './research/posts';
 
 // Rendering each page is checked by scripts/prerender.mjs during the build, which fails on a missing or wrong
@@ -9,6 +9,15 @@ import { POSTS } from './research/posts';
 describe('prerender', () => {
   it('covers every research post', () => {
     for (const post of POSTS) expect(PRERENDER_ROUTES).toContain(`/research/${post.slug}`);
+  });
+
+  it('lists every prerendered page in the sitemap, dated only where the date is known', () => {
+    const entries = new Map(sitemapEntries().map(entry => [entry.loc.replace('https://cryptoquantlab.com', ''), entry.lastmod]));
+    for (const route of PRERENDER_ROUTES) expect(entries.has(route)).toBe(true);
+    for (const post of POSTS) expect(entries.get(`/research/${post.slug}`)).toBe(post.updated ?? post.date);
+    expect(entries.get('/research')).toBe('2026-12-08');
+    expect(entries.get('/')).toBeUndefined();
+    expect(entries.has('/login')).toBe(false);
   });
 
   it('leaves the shared index.html without a canonical, since every other route is served from it', () => {

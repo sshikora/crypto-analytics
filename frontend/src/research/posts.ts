@@ -4,6 +4,8 @@ export interface ResearchPost {
   slug: string;
   title: string;
   date: string;
+  // Set when the post's text changes after publication; the sitemap's lastmod uses it
+  updated?: string;
   summary: string;
   // Posts load KaTeX and charts, so each body loads only with its own page
   Body: LazyExoticComponent<ComponentType>;
@@ -14,6 +16,7 @@ export const POSTS: ResearchPost[] = [
     slug: 'minimum-variance-weight-cap',
     title: 'Why a Minimum-Variance Crypto Portfolio Needs a Weight Cap',
     date: '2026-11-21',
+    updated: '2026-12-08',
     summary:
       'Long-only portfolios of the 20 largest coins, backtested for seven months. Minimum variance nearly halved volatility by holding mostly TRON, and its risk forecast failed when TRON fell. A 20% cap kept two-thirds of the reduction.',
     Body: lazy(() => import('./MinimumVarianceWeightCap')),

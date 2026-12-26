@@ -6,7 +6,7 @@ import { ApolloClient, ApolloLink, InMemoryCache } from '@apollo/client';
 import type { HelmetServerState } from 'react-helmet-async';
 import { AppLayout, AppProviders } from './App';
 
-export { PRERENDER_ROUTES } from './prerenderRoutes';
+export { PRERENDER_ROUTES, sitemapEntries } from './prerenderRoutes';
 
 export interface Rendered {
   html: string;
