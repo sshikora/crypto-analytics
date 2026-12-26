@@ -26,7 +26,13 @@ const formulaLinks = formulaCss.map(file => `<link rel="stylesheet" href="/${fil
 
 for (const route of PRERENDER_ROUTES) {
   const { html, head } = await render(route);
-  if (!head.includes('rel="canonical"')) throw new Error(`${route} rendered without a canonical link`);
+  // Checked here rather than in the unit tests, which would otherwise load every page and count it in coverage
+  const canonicals = [...head.matchAll(/rel="canonical" href="([^"]*)"/g)].map(m => m[1]);
+  if (canonicals.length !== 1 || canonicals[0] !== `https://cryptoquantlab.com${route}`) {
+    throw new Error(`${route} rendered with canonical links ${JSON.stringify(canonicals)}`);
+  }
+  const words = html.replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean).length;
+  if (words < 100) throw new Error(`${route} rendered only ${words} words`);
   const styles = html.includes('class="katex') ? `\n${formulaLinks}` : '';
   const page =
     template.slice(0, headStart) +

@@ -1,29 +1,15 @@
-// @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PRERENDER_ROUTES, render } from './entry-server';
+import { PRERENDER_ROUTES } from './prerenderRoutes';
 import { POSTS } from './research/posts';
 
+// Rendering each page is checked by scripts/prerender.mjs during the build, which fails on a missing or wrong
+// canonical or a page without text
 describe('prerender', () => {
   it('covers every research post', () => {
     for (const post of POSTS) expect(PRERENDER_ROUTES).toContain(`/research/${post.slug}`);
   });
-
-  it("renders a post with its own head tags and its text, not the homepage's", async () => {
-    const { html, head } = await render('/research/moving-average-crossovers');
-    expect(head).toContain('<title data-rh="true">Do Moving-Average Crossovers Time Crypto? | CryptoQuantLab</title>');
-    expect(head).toContain('rel="canonical" href="https://cryptoquantlab.com/research/moving-average-crossovers"');
-    expect(head.match(/rel="canonical"/g)).toHaveLength(1);
-    expect(html).toContain('Why the best backtest lies');
-  }, 20_000);
-
-  it('gives every prerendered page a canonical for its own address', async () => {
-    for (const route of PRERENDER_ROUTES) {
-      const { head } = await render(route);
-      expect(head).toContain(`rel="canonical" href="https://cryptoquantlab.com${route}"`);
-    }
-  }, 60_000);
 
   it('leaves the shared index.html without a canonical, since every other route is served from it', () => {
     const template = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');

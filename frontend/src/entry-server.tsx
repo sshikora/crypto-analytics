@@ -5,16 +5,8 @@ import { StaticRouter } from 'react-router-dom/server';
 import { ApolloClient, ApolloLink, InMemoryCache } from '@apollo/client';
 import type { HelmetServerState } from 'react-helmet-async';
 import { AppLayout, AppProviders } from './App';
-import { POSTS } from './research/posts';
 
-// Pages whose text is the same for every visitor; live pages still load in the browser
-export const PRERENDER_ROUTES = [
-  '/research',
-  ...POSTS.map(post => `/research/${post.slug}`),
-  '/methodology',
-  '/help',
-  '/about',
-];
+export { PRERENDER_ROUTES } from './prerenderRoutes';
 
 export interface Rendered {
   html: string;
