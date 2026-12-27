@@ -7,7 +7,7 @@ export const About = () => {
   return (
     <>
       <SEO
-        title="About - CryptoQuantLab"
+        title="About | CryptoQuantLab"
         description="CryptoQuantLab runs volatility, Value at Risk, regime and Monte Carlo models on the largest cryptocurrencies every night, validates each against an independent Python reference, and publishes what holds up."
         canonicalUrl="/about"
       />
