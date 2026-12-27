@@ -8,3 +8,22 @@ export const PRERENDER_ROUTES = [
   '/help',
   '/about',
 ];
+
+const TOP_COINS = ['BTC', 'ETH', 'USDT', 'BNB', 'SOL', 'XRP', 'ADA', 'AVAX', 'DOGE', 'DOT'];
+
+export interface SitemapEntry {
+  loc: string;
+  lastmod?: string;
+}
+
+// lastmod only where the date is known. Search engines ignore it once a sitemap's dates prove wrong, and the live
+// pages change every day.
+export function sitemapEntries(): SitemapEntry[] {
+  const postDates = new Map(POSTS.map(post => [`/research/${post.slug}`, post.updated ?? post.date]));
+  const newestPost = [...postDates.values()].sort().at(-1);
+  const routes = ['/', '/markets', '/portfolios', '/ask', ...PRERENDER_ROUTES, ...TOP_COINS.map(symbol => `/crypto/${symbol}`)];
+  return routes.map(route => ({
+    loc: `https://cryptoquantlab.com${route}`,
+    lastmod: route === '/research' ? newestPost : postDates.get(route),
+  }));
+}

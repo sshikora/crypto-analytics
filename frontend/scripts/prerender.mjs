@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
-const { render, PRERENDER_ROUTES } = await import(join(root, 'dist-server', 'entry-server.js'));
+const { render, PRERENDER_ROUTES, sitemapEntries } = await import(join(root, 'dist-server', 'entry-server.js'));
 
 const template = await readFile(join(dist, 'index.html'), 'utf8');
 const headStart = template.indexOf('<!--page-head-->');
@@ -44,6 +44,15 @@ for (const route of PRERENDER_ROUTES) {
   await writeFile(file, page);
   console.log(`prerendered ${route} -> dist${route}.html (${Math.round(page.length / 1024)} kB)`);
 }
+
+const urls = sitemapEntries()
+  .map(({ loc, lastmod }) => `  <url>\n    <loc>${loc}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''}\n  </url>`)
+  .join('\n');
+await writeFile(
+  join(dist, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
+);
+console.log(`wrote dist/sitemap.xml (${sitemapEntries().length} URLs)`);
 
 // The manifest is only needed here; it would otherwise be published with the site
 await rm(join(dist, '.vite'), { recursive: true });
