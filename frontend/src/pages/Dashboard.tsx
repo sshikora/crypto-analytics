@@ -140,7 +140,7 @@ export const Dashboard: React.FC = () => {
   return (
     <>
       <SEO
-        title="Crypto Risk Dashboard - CryptoQuantLab"
+        title="Crypto Risk Dashboard | CryptoQuantLab"
         description="Volatility, Value at Risk and regime models for the largest cryptocurrencies, recomputed nightly and backtested out of sample, with research on what holds up."
         keywords="crypto risk, crypto volatility, crypto value at risk, crypto regime, bitcoin volatility, ethereum volatility, crypto research"
         canonicalUrl="/"
