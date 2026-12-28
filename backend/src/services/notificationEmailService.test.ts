@@ -150,18 +150,83 @@ describe('NotificationEmailService', () => {
       expect(preview.html).toContain('$0.000123');
     });
 
-    it('should include coin detail URL', () => {
+    it('links to the coin page by symbol, where its alerts are managed', () => {
       const preview = notificationEmailService.generatePreview(mockNotification);
 
-      expect(preview.html).toContain('/crypto/bitcoin');
-      expect(preview.text).toContain('/crypto/bitcoin');
+      expect(preview.html).toContain('https://cryptoquantlab.com/crypto/BTC"');
+      expect(preview.text).toContain('View details: https://cryptoquantlab.com/crypto/BTC');
+      expect(preview.text).toContain('Manage notifications: https://cryptoquantlab.com/crypto/BTC');
+      expect(preview.html).not.toContain('/crypto/bitcoin');
+      expect(preview.html).not.toContain('/notifications');
+    });
+  });
+
+  describe('risk change alerts', () => {
+    // BTC on 2026-08-29 in the test fixtures: a loss beyond the VaR on the day volatility moved into the top third
+    const riskNotification = {
+      notificationId: 'notification-456',
+      userId: 'user-123',
+      ruleId: 'rule-456',
+      coinId: 'bitcoin',
+      coinSymbol: 'btc',
+      maPeriods: [],
+      maValuesAtCrossover: {},
+      riskEvents: [
+        { kind: 'varBreach' as const, date: '2026-08-29', dayReturn: -0.030492836906176324, valueAtRisk95: 0.02743273159455073 },
+        { kind: 'volatilityHigh' as const, date: '2026-08-29', volatilityPercentile: 0.6868327402135231 },
+      ],
+      isRead: false,
+      emailSent: false,
+      triggeredAt: '2026-08-30T01:05:00Z',
+      createdAt: '2026-08-30T01:05:00Z',
+    };
+
+    it('lists each change and links to the Risk tab and the methodology', () => {
+      const { html, text } = notificationEmailService.generatePreview(riskNotification);
+
+      for (const body of [html, text]) {
+        expect(body).toContain(
+          'Fell 3.0% on Aug 29, more than its one-day 95% VaR of 2.7%. Losses this large are expected about one day in 20.'
+        );
+        expect(body).toContain('30-day volatility moved into the top third of the past year (69th percentile).');
+        expect(body).toContain('https://cryptoquantlab.com/crypto/BTC?tab=risk');
+        expect(body).toContain('https://cryptoquantlab.com/methodology#backtesting');
+        expect(body).toContain('https://cryptoquantlab.com/methodology#regime');
+        expect(body).toContain("aren't trading advice");
+      }
+      expect(text).toContain('Manage alerts for BTC: https://cryptoquantlab.com/crypto/BTC');
     });
 
-    it('should include notification settings URL', () => {
-      const preview = notificationEmailService.generatePreview(mockNotification);
+    it('links only the methodology sections for the changes reported', () => {
+      const { text } = notificationEmailService.generatePreview({
+        ...riskNotification,
+        riskEvents: [riskNotification.riskEvents[1]],
+      });
 
-      expect(preview.html).toContain('/notifications');
-      expect(preview.text).toContain('/notifications');
+      expect(text).toContain('#regime');
+      expect(text).not.toContain('#backtesting');
+    });
+
+    it('sends with a subject naming the coin and marks the email sent', async () => {
+      vi.mocked(emailService.emailService.sendEmail).mockResolvedValue(undefined);
+
+      const result = await notificationEmailService.sendRiskEventAlert('user@example.com', 'user-123', riskNotification);
+
+      expect(result).toBe(true);
+      expect(vi.mocked(emailService.emailService.sendEmail).mock.calls[0][0]).toMatchObject({
+        to: 'user@example.com',
+        subject: '2 risk changes for BTC overnight',
+      });
+      expect(notificationDb.markNotificationEmailSent).toHaveBeenCalledWith('notification-456');
+    });
+
+    it('returns false when sending fails', async () => {
+      vi.mocked(emailService.emailService.sendEmail).mockRejectedValue(new Error('Email failed'));
+
+      await expect(
+        notificationEmailService.sendRiskEventAlert('user@example.com', 'user-123', riskNotification)
+      ).resolves.toBe(false);
+      expect(notificationDb.markNotificationEmailSent).not.toHaveBeenCalled();
     });
   });
 });

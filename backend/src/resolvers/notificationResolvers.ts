@@ -2,22 +2,14 @@ import { notificationService } from '../services/notificationService';
 import {
   NotificationRule,
   Notification,
-  NotificationRuleType,
   CrossDirection,
+  RiskEventKind,
 } from '../db/notificationDynamodb';
-
-interface CreateNotificationRuleInput {
-  coinId: string;
-  coinSymbol: string;
-  ruleType: NotificationRuleType;
-  maPeriods: number[];
-  crossDirection: CrossDirection;
-  inAppEnabled: boolean;
-  emailEnabled: boolean;
-}
+import { NewRuleInput } from '../services/notificationService';
 
 interface UpdateNotificationRuleInput {
   maPeriods?: number[];
+  riskEvents?: RiskEventKind[];
   crossDirection?: CrossDirection;
   inAppEnabled?: boolean;
   emailEnabled?: boolean;
@@ -117,7 +109,7 @@ export const notificationResolvers = {
      */
     createNotificationRule: async (
       _: unknown,
-      { input }: { input: CreateNotificationRuleInput },
+      { input }: { input: NewRuleInput },
       context: any
     ): Promise<NotificationRule> => {
       const userId = requireAuth(context);

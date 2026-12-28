@@ -1,5 +1,6 @@
 import {
   NotificationRule,
+  NotificationRuleType,
   Notification,
   CreateNotificationRuleInput,
   UpdateNotificationRuleInput,
@@ -16,9 +17,19 @@ import {
   updateNotificationReadStatus,
   markAllUserNotificationsAsRead,
   getUnreadNotificationCount,
-  CrossoverType,
+  RiskEvent,
+  RiskEventKind,
+  RISK_EVENT_KINDS,
+  CrossDirection,
 } from '../db/notificationDynamodb';
 import { CrossoverResult } from './crossoverDetectionService';
+import { getMarketRisk } from './riskService';
+
+// Risk change rules come without periods or a direction; crossover rules without risk changes
+export type NewRuleInput = Omit<CreateNotificationRuleInput, 'userId' | 'maPeriods' | 'crossDirection'> & {
+  maPeriods?: number[];
+  crossDirection?: CrossDirection;
+};
 
 // Constants
 const MAX_RULES_PER_COIN = 3;
@@ -46,23 +57,27 @@ export class NotificationAuthorizationError extends Error {
   }
 }
 
-/**
- * Validate notification rule input
- */
-function validateRuleInput(input: CreateNotificationRuleInput): void {
-  // Validate MA periods
-  if (!input.maPeriods || input.maPeriods.length === 0) {
+function validateRiskEvents(riskEvents: RiskEventKind[] | undefined): void {
+  if (!riskEvents || riskEvents.length === 0) {
+    throw new NotificationValidationError('Choose at least one risk change');
+  }
+  if (riskEvents.some(kind => !RISK_EVENT_KINDS.includes(kind)) || new Set(riskEvents).size !== riskEvents.length) {
+    throw new NotificationValidationError('Unknown or repeated risk change');
+  }
+}
+
+function validateMaPeriods(ruleType: NotificationRuleType, maPeriods: number[]): void {
+  if (maPeriods.length === 0) {
     throw new NotificationValidationError('At least one MA period is required');
   }
 
-  if (input.maPeriods.length > MAX_MA_PERIODS_PER_RULE) {
+  if (maPeriods.length > MAX_MA_PERIODS_PER_RULE) {
     throw new NotificationValidationError(
       `Maximum ${MAX_MA_PERIODS_PER_RULE} MA periods allowed per rule`
     );
   }
 
-  // Validate period values
-  for (const period of input.maPeriods) {
+  for (const period of maPeriods) {
     if (!Number.isInteger(period) || period < 1 || period > 365) {
       throw new NotificationValidationError(
         'MA periods must be integers between 1 and 365'
@@ -70,14 +85,25 @@ function validateRuleInput(input: CreateNotificationRuleInput): void {
     }
   }
 
-  // Validate MA crossover requires at least 2 periods
-  if (input.ruleType === 'MA_CROSSOVER' && input.maPeriods.length < 2) {
+  if (ruleType === 'MA_CROSSOVER' && maPeriods.length < 2) {
     throw new NotificationValidationError(
       'MA crossover requires at least 2 MA periods'
     );
   }
 
-  // Validate at least one notification channel is enabled
+  // The price is compared with a single average
+  if (ruleType === 'PRICE_MA_CROSSOVER' && maPeriods.length !== 1) {
+    throw new NotificationValidationError('Price crossover takes exactly 1 MA period');
+  }
+}
+
+function validateRuleInput(input: CreateNotificationRuleInput): void {
+  if (input.ruleType === 'RISK_EVENT') {
+    validateRiskEvents(input.riskEvents);
+  } else {
+    validateMaPeriods(input.ruleType, input.maPeriods);
+  }
+
   if (!input.inAppEnabled && !input.emailEnabled) {
     throw new NotificationValidationError(
       'At least one notification channel (in-app or email) must be enabled'
@@ -92,14 +118,29 @@ export const notificationService = {
   /**
    * Create a new notification rule
    */
-  async createRule(
-    userId: string,
-    input: Omit<CreateNotificationRuleInput, 'userId'>
-  ): Promise<NotificationRule> {
-    const fullInput: CreateNotificationRuleInput = { ...input, userId };
+  async createRule(userId: string, input: NewRuleInput): Promise<NotificationRule> {
+    const isRisk = input.ruleType === 'RISK_EVENT';
+    const fullInput: CreateNotificationRuleInput = {
+      ...input,
+      userId,
+      maPeriods: isRisk ? [] : input.maPeriods ?? [],
+      crossDirection: isRisk ? 'BOTH' : input.crossDirection ?? 'BOTH',
+      riskEvents: isRisk ? input.riskEvents : undefined,
+    };
 
-    // Validate input
     validateRuleInput(fullInput);
+
+    if (isRisk) {
+      const market = await getMarketRisk();
+      if (!market?.rows.some(row => row.coinId === input.coinId)) {
+        throw new NotificationValidationError('Risk change alerts cover only the coins in the nightly models');
+      }
+      // One per coin, so a coin's changes arrive in a single email each night
+      const existing = await getNotificationRulesByUserAndCoin(userId, input.coinId);
+      if (existing.some(rule => rule.ruleType === 'RISK_EVENT')) {
+        throw new NotificationValidationError('You already have a risk change alert for this coin');
+      }
+    }
 
     // Check rule limit per coin
     const existingCount = await countUserRulesForCoin(userId, input.coinId);
@@ -134,32 +175,16 @@ export const notificationService = {
       throw new NotificationAuthorizationError('Not authorized to update this rule');
     }
 
-    // Validate MA periods if updating
-    if (updates.maPeriods) {
-      if (updates.maPeriods.length === 0) {
-        throw new NotificationValidationError('At least one MA period is required');
+    if (rule.ruleType === 'RISK_EVENT') {
+      if (updates.maPeriods) {
+        throw new NotificationValidationError('Risk change alerts have no MA periods');
       }
-
-      if (updates.maPeriods.length > MAX_MA_PERIODS_PER_RULE) {
-        throw new NotificationValidationError(
-          `Maximum ${MAX_MA_PERIODS_PER_RULE} MA periods allowed per rule`
-        );
+      if (updates.riskEvents) validateRiskEvents(updates.riskEvents);
+    } else {
+      if (updates.riskEvents) {
+        throw new NotificationValidationError('Only risk change alerts take risk changes');
       }
-
-      for (const period of updates.maPeriods) {
-        if (!Number.isInteger(period) || period < 1 || period > 365) {
-          throw new NotificationValidationError(
-            'MA periods must be integers between 1 and 365'
-          );
-        }
-      }
-
-      // Validate MA crossover requires at least 2 periods
-      if (rule.ruleType === 'MA_CROSSOVER' && updates.maPeriods.length < 2) {
-        throw new NotificationValidationError(
-          'MA crossover requires at least 2 MA periods'
-        );
-      }
+      if (updates.maPeriods) validateMaPeriods(rule.ruleType, updates.maPeriods);
     }
 
     // Update the rule
@@ -243,6 +268,21 @@ export const notificationService = {
     );
 
     return notification;
+  },
+
+  async createFromRiskEvents(rule: NotificationRule, riskEvents: RiskEvent[], triggeredAt: string): Promise<Notification> {
+    return createNotification({
+      userId: rule.userId,
+      ruleId: rule.ruleId,
+      coinId: rule.coinId,
+      coinSymbol: rule.coinSymbol,
+      maPeriods: [],
+      maValuesAtCrossover: {},
+      riskEvents,
+      isRead: false,
+      emailSent: false,
+      triggeredAt,
+    });
   },
 
   /**

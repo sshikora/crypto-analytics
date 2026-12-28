@@ -419,6 +419,22 @@ export const typeDefs = `
   enum NotificationRuleType {
     MA_CROSSOVER
     PRICE_MA_CROSSOVER
+    RISK_EVENT
+  }
+
+  # The nightly risk changes a RISK_EVENT rule can report
+  enum RiskEventKind {
+    varBreach
+    volatilityHigh
+    volatilityEased
+  }
+
+  type RiskEvent {
+    kind: RiskEventKind!
+    date: String!
+    dayReturn: Float
+    valueAtRisk95: Float
+    volatilityPercentile: Float
   }
 
   enum CrossDirection {
@@ -443,6 +459,7 @@ export const typeDefs = `
     ruleType: NotificationRuleType!
     maPeriods: [Int!]!
     crossDirection: CrossDirection!
+    riskEvents: [RiskEventKind!]
     inAppEnabled: Boolean!
     emailEnabled: Boolean!
     isActive: Boolean!
@@ -464,10 +481,12 @@ export const typeDefs = `
     ruleId: String!
     coinId: String!
     coinSymbol: String!
-    crossoverType: CrossoverType!
+    # Null on risk change notifications, which carry riskEvents instead
+    crossoverType: CrossoverType
     maPeriods: [Int!]!
-    priceAtCrossover: Float!
+    priceAtCrossover: Float
     maValuesAtCrossover: [MAValue!]!
+    riskEvents: [RiskEvent!]
     isRead: Boolean!
     emailSent: Boolean!
     triggeredAt: String!
@@ -479,14 +498,16 @@ export const typeDefs = `
     coinId: String!
     coinSymbol: String!
     ruleType: NotificationRuleType!
-    maPeriods: [Int!]!
-    crossDirection: CrossDirection!
+    maPeriods: [Int!]
+    crossDirection: CrossDirection
+    riskEvents: [RiskEventKind!]
     inAppEnabled: Boolean!
     emailEnabled: Boolean!
   }
 
   input UpdateNotificationRuleInput {
     maPeriods: [Int!]
+    riskEvents: [RiskEventKind!]
     crossDirection: CrossDirection
     inAppEnabled: Boolean
     emailEnabled: Boolean

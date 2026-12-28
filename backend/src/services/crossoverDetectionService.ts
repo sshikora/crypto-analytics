@@ -315,7 +315,7 @@ export async function processAllActiveRules(): Promise<DetectedCrossover[]> {
   console.log('[CrossoverDetection] Starting crossover check...');
 
   try {
-    const allRules = await getAllActiveRules();
+    const allRules = (await getAllActiveRules()).filter((rule) => rule.ruleType !== 'RISK_EVENT');
     console.log(`[CrossoverDetection] Found ${allRules.length} active rules`);
 
     if (allRules.length === 0) {

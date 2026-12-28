@@ -42,9 +42,19 @@ function getNotificationsTable(): string {
 
 
 // Types
-export type NotificationRuleType = 'MA_CROSSOVER' | 'PRICE_MA_CROSSOVER';
+export type NotificationRuleType = 'MA_CROSSOVER' | 'PRICE_MA_CROSSOVER' | 'RISK_EVENT';
 export type CrossDirection = 'ABOVE' | 'BELOW' | 'BOTH';
 export type CrossoverType = 'GOLDEN_CROSS' | 'DEATH_CROSS' | 'PRICE_ABOVE_MA' | 'PRICE_BELOW_MA';
+export type RiskEventKind = 'varBreach' | 'volatilityHigh' | 'volatilityEased';
+export const RISK_EVENT_KINDS: RiskEventKind[] = ['varBreach', 'volatilityHigh', 'volatilityEased'];
+
+export interface RiskEvent {
+  kind: RiskEventKind;
+  date: string;
+  dayReturn?: number;
+  valueAtRisk95?: number;
+  volatilityPercentile?: number;
+}
 
 export interface NotificationRule {
   ruleId: string;
@@ -59,6 +69,9 @@ export interface NotificationRule {
   isActive: boolean;
   lastTriggeredAt?: string;
   lastCrossoverState?: string; // Track last known state to detect new crossovers
+  // RISK_EVENT rules only; maPeriods is empty and crossDirection BOTH
+  riskEvents?: RiskEventKind[];
+  lastSnapshotChecked?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -69,10 +82,12 @@ export interface Notification {
   ruleId: string;
   coinId: string;
   coinSymbol: string;
-  crossoverType: CrossoverType;
+  // A notification carries either a crossover or riskEvents
+  crossoverType?: CrossoverType;
   maPeriods: number[];
-  priceAtCrossover: number;
+  priceAtCrossover?: number;
   maValuesAtCrossover: Record<string, number>;
+  riskEvents?: RiskEvent[];
   isRead: boolean;
   emailSent: boolean;
   triggeredAt: string;
@@ -86,12 +101,14 @@ export interface CreateNotificationRuleInput {
   ruleType: NotificationRuleType;
   maPeriods: number[];
   crossDirection: CrossDirection;
+  riskEvents?: RiskEventKind[];
   inAppEnabled: boolean;
   emailEnabled: boolean;
 }
 
 export interface UpdateNotificationRuleInput {
   maPeriods?: number[];
+  riskEvents?: RiskEventKind[];
   crossDirection?: CrossDirection;
   inAppEnabled?: boolean;
   emailEnabled?: boolean;
@@ -112,6 +129,7 @@ export async function createNotificationRule(input: CreateNotificationRuleInput)
     ruleType: input.ruleType,
     maPeriods: input.maPeriods,
     crossDirection: input.crossDirection,
+    ...(input.riskEvents && { riskEvents: input.riskEvents }),
     inAppEnabled: input.inAppEnabled,
     emailEnabled: input.emailEnabled,
     isActive: true,
@@ -198,6 +216,34 @@ export async function claimRuleTrigger(
         Key: { ruleId },
         UpdateExpression: 'SET lastCrossoverState = :newState, lastTriggeredAt = :triggeredAt, updatedAt = :triggeredAt',
         ConditionExpression: `attribute_exists(ruleId) AND ${stateCondition}`,
+        ExpressionAttributeValues: values,
+      })
+    );
+    return true;
+  } catch (error) {
+    if (error instanceof Error && error.name === 'ConditionalCheckFailedException') {
+      return false;
+    }
+    throw error;
+  }
+}
+
+// Each nightly snapshot is handled once per rule, by whichever checker records it first. A rule created after the
+// snapshot was computed waits for the next one, so it never reports events from before it existed.
+export async function claimRuleSnapshot(ruleId: string, computedAt: string, triggered: boolean): Promise<boolean> {
+  const values: Record<string, string> = { ':computedAt': computedAt, ':now': new Date().toISOString() };
+  let update = 'SET lastSnapshotChecked = :computedAt, updatedAt = :now';
+  if (triggered) update += ', lastTriggeredAt = :now';
+
+  try {
+    await getDynamoDB().send(
+      new UpdateCommand({
+        TableName: getRulesTable(),
+        Key: { ruleId },
+        UpdateExpression: update,
+        ConditionExpression:
+          'attribute_exists(ruleId) AND (lastSnapshotChecked < :computedAt OR ' +
+          '(attribute_not_exists(lastSnapshotChecked) AND createdAt < :computedAt))',
         ExpressionAttributeValues: values,
       })
     );
