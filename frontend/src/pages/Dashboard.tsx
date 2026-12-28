@@ -23,10 +23,14 @@ import { Cryptocurrency, MarketRiskRow } from '../types/crypto';
 import { useAuth } from '../context/AuthContext';
 import { SortableCryptoCard } from '../components/SortableCryptoCard';
 import { MarketToday } from '../components/MarketToday';
+import { UnusualToday } from '../components/UnusualToday';
 import { LatestResearch } from '../components/LatestResearch';
 
-// Pegged to the dollar, so their risk numbers are noise; they stay selectable but are not shown by default
-const STABLECOINS = new Set([
+// Pegged to the dollar or backed by an off-chain asset, so their risk numbers say nothing about crypto. figure-heloc
+// sits within a few percent of its high yet jumps day to day, which reads as high volatility and a cross of its 200-day
+// average every few days. They stay selectable but are not shown by default or counted in the market sections. The
+// tokenized assets match the portfolio job's TOKENIZED_ASSETS.
+const NOT_CRYPTO_RISK = new Set([
   'tether',
   'usd-coin',
   'usds',
@@ -38,6 +42,9 @@ const STABLECOINS = new Set([
   'true-usd',
   'ripple-usd',
   'global-dollar',
+  'tether-gold',
+  'pax-gold',
+  'figure-heloc',
 ]);
 
 export const Dashboard: React.FC = () => {
@@ -60,12 +67,12 @@ export const Dashboard: React.FC = () => {
 
   const allCryptos: Cryptocurrency[] = useMemo(() => data?.topCryptocurrencies || [], [data]);
 
-  // Initialize selected coins from preferences or default to the top 6 that aren't stablecoins
+  // Initialize selected coins from preferences or default to the top 6 that aren't stablecoins or tokenized assets
   useEffect(() => {
     if (preferences?.dashboardCoins && preferences.dashboardCoins.length > 0) {
       setSelectedCoins(preferences.dashboardCoins);
     } else if (allCryptos.length > 0) {
-      const defaultCoins = allCryptos.filter(c => !STABLECOINS.has(c.coinGeckoId)).slice(0, 6).map(c => c.symbol);
+      const defaultCoins = allCryptos.filter(c => !NOT_CRYPTO_RISK.has(c.coinGeckoId)).slice(0, 6).map(c => c.symbol);
       setSelectedCoins(current => (current.length === 0 ? defaultCoins : current));
     }
   }, [preferences, allCryptos]);
@@ -131,7 +138,7 @@ export const Dashboard: React.FC = () => {
     (riskData?.marketRisk?.rows ?? []).map((row: MarketRiskRow) => [row.coinId, row])
   );
   const marketCoins = allCryptos
-    .filter(c => !STABLECOINS.has(c.coinGeckoId))
+    .filter(c => !NOT_CRYPTO_RISK.has(c.coinGeckoId))
     .flatMap(crypto => {
       const risk = riskByCoin.get(crypto.coinGeckoId);
       return risk ? [{ crypto, risk }] : [];
@@ -165,6 +172,14 @@ export const Dashboard: React.FC = () => {
 
         {marketCoins.length > 0 && (
           <MarketToday coins={marketCoins} totalCoins={allCryptos.length} computedAt={riskData.marketRisk.computedAt} />
+        )}
+
+        {marketCoins.length > 0 && riskData.marketRisk.previousComputedAt && (
+          <UnusualToday
+            coins={marketCoins}
+            events={riskData.marketRisk.events}
+            previousComputedAt={riskData.marketRisk.previousComputedAt}
+          />
         )}
 
         <section aria-labelledby="your-coins" className="space-y-3">

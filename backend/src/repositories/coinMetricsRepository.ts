@@ -105,7 +105,8 @@ export async function saveMarketSnapshot(
   );
 }
 
-export async function getLatestMarketSnapshot(): Promise<StoredMarketSnapshot | null> {
+// Newest first, one per run date
+export async function getLatestMarketSnapshots(count: number): Promise<StoredMarketSnapshot[]> {
   const result = await dynamodb.send(
     new QueryCommand({
       TableName: tableName(),
@@ -113,10 +114,10 @@ export async function getLatestMarketSnapshot(): Promise<StoredMarketSnapshot | 
       ExpressionAttributeNames: { '#coinId': 'coinId' },
       ExpressionAttributeValues: { ':coinId': MARKET_KEY },
       ScanIndexForward: false,
-      Limit: 1,
+      Limit: count,
     })
   );
-  return (result.Items?.[0] as StoredMarketSnapshot | undefined) ?? null;
+  return (result.Items ?? []) as StoredMarketSnapshot[];
 }
 
 // Stored as a JSON string: about 40 KB of numbers, which would otherwise be thousands of DynamoDB attributes

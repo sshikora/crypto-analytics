@@ -153,6 +153,8 @@ describe('computeMetrics', () => {
       currentDrawdown: null,
       valueAtRisk95: null,
       regime: null,
+      lastDayReturn: null,
+      lastDayValueAtRisk95: null,
     });
   });
 

@@ -193,11 +193,20 @@ export const typeDefs = `
     currentDrawdown: Float
     valueAtRisk95: Float
     regime: Regime
+    lastDayReturn: Float
+    lastDayValueAtRisk95: Float
+  }
+
+  type MarketEvent {
+    coinId: String!
+    kind: String!
   }
 
   type MarketRisk {
     computedAt: String!
     rows: [MarketRiskRow!]!
+    previousComputedAt: String
+    events: [MarketEvent!]!
   }
 
   type RegimeState {
