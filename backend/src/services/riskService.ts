@@ -1,5 +1,6 @@
 import NodeCache from 'node-cache';
-import { getLatestMarketSnapshot, getLatestRegimeModel, getLatestRiskSummary } from '../repositories/coinMetricsRepository';
+import { getLatestMarketSnapshots, getLatestRegimeModel, getLatestRiskSummary } from '../repositories/coinMetricsRepository';
+import { MarketEvent, marketEvents } from './marketEvents';
 import { getDailyPrices, StoredPrice } from '../repositories/priceHistoryRepository';
 import { fitGarch11, garchForecastVariance } from '../models/garch';
 import { informationCriteria, ljungBox, normalQqPoints, standardizedResiduals, TestResult } from '../models/garchDiagnostics';
@@ -86,6 +87,9 @@ export interface ValueAtRiskSummary {
     confidence: number;
     methods: { method: VarMethod; valueAtRisk: number; expectedShortfall: number; backtest: VarBacktest }[];
   }[];
+  // The latest day's return and the 95% GARCH-filtered VaR that applied to it, fitted on the window before that day.
+  // A loss beyond it is the last exception in that method's backtest. Missing from rows stored before 2026-12-28.
+  lastDay?: { return: number; valueAtRisk95: number };
 }
 
 export interface GarchSummary {
@@ -142,11 +146,17 @@ export interface MarketRiskRow {
   currentDrawdown: number | null;
   valueAtRisk95: number | null;
   regime: Regime | null;
+  // Missing from snapshots stored before 2026-12-28
+  lastDayReturn?: number | null;
+  lastDayValueAtRisk95?: number | null;
 }
 
 export interface MarketRisk {
   computedAt: string;
   rows: MarketRiskRow[];
+  // The snapshot the events compare against; null when there is none in the current version
+  previousComputedAt: string | null;
+  events: MarketEvent[];
 }
 
 // Fitted in Python by the nightly fit-regimes job; see batch/cql_batch/fit_regimes.py
@@ -224,10 +234,15 @@ function valueAtRisk(prices: StoredPrice[]): ValueAtRiskSummary | null {
   const hitsByMethod = Object.fromEntries(
     VAR_METHODS.map(method => [method, varExceptions(returns, alphas, VAR_WINDOW, method)])
   ) as Record<VarMethod, boolean[][]>;
+  const beforeLastDay = fitFilteredModel(returns.slice(-VAR_WINDOW - 1, -1));
 
   return {
     windowDays: VAR_WINDOW,
     studentTDegreesOfFreedom: fit.dof,
+    lastDay: {
+      return: returns[returns.length - 1],
+      valueAtRisk95: filteredHistoricalTailRisk(beforeLastDay, alphas[0]).valueAtRisk,
+    },
     levels: VAR_CONFIDENCE.map((confidence, i) => {
       const alpha = alphas[i];
       return {
@@ -412,6 +427,8 @@ export function marketRiskRow(asOf: string, summary: RiskSummary): MarketRiskRow
     currentDrawdown: summary.performance?.drawdown.currentDrawdown ?? null,
     valueAtRisk95: fhs95?.valueAtRisk ?? null,
     regime: summary.regime,
+    lastDayReturn: summary.valueAtRisk?.lastDay?.return ?? null,
+    lastDayValueAtRisk95: summary.valueAtRisk?.lastDay?.valueAtRisk95 ?? null,
   };
 }
 
@@ -438,10 +455,17 @@ export async function getMarketRisk(): Promise<MarketRisk | null> {
   const cached = marketCache.get<MarketRisk>('market');
   if (cached) return cached;
 
-  const stored = await getLatestMarketSnapshot();
+  const [stored, previous] = await getLatestMarketSnapshots(2);
   if (stored?.version !== RISK_SUMMARY_VERSION) return null;
 
-  const market = { computedAt: stored.computedAt, rows: stored.rows };
+  // A version change can redefine the fields, so only a snapshot in the same version is compared
+  const comparable = previous?.version === RISK_SUMMARY_VERSION ? previous : null;
+  const market: MarketRisk = {
+    computedAt: stored.computedAt,
+    rows: stored.rows,
+    previousComputedAt: comparable?.computedAt ?? null,
+    events: marketEvents(stored.rows, comparable?.rows ?? null),
+  };
   marketCache.set('market', market);
   return market;
 }

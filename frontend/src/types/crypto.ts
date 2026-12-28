@@ -186,6 +186,15 @@ export interface MarketRiskRow {
   currentDrawdown: number | null;
   valueAtRisk95: number | null;
   regime: Regime | null;
+  lastDayReturn?: number | null;
+  lastDayValueAtRisk95?: number | null;
+}
+
+export type MarketEventKind = 'varBreach' | 'trendDown' | 'trendUp' | 'volatilityHigh' | 'volatilityEased';
+
+export interface MarketEvent {
+  coinId: string;
+  kind: MarketEventKind;
 }
 
 export interface PerformanceSummary {

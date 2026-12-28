@@ -36,6 +36,7 @@ const coins = [
   coin('solana', 'SOL', 'Solana'),
   coin('tron', 'TRX', 'TRON'),
   coin('dogecoin', 'DOGE', 'Dogecoin'),
+  coin('figure-heloc', 'FIGR_HELOC', 'Figure Heloc'),
 ];
 
 const regime = (trend: 'up' | 'down', volatilityLevel: 'low' | 'normal' | 'high') => ({
@@ -53,6 +54,7 @@ const risk = [
   { coinId: 'binancecoin', asOf: '2026-11-23', volatility30d: 57.0, currentDrawdown: -0.41, valueAtRisk95: 0.0434, regime: regime('up', 'normal') },
   { coinId: 'ripple', asOf: '2026-11-23', volatility30d: 65.0, currentDrawdown: -0.606, valueAtRisk95: 0.0452, regime: regime('down', 'low') },
   { coinId: 'solana', asOf: '2026-11-23', volatility30d: 63.9, currentDrawdown: -0.518, valueAtRisk95: 0.0455, regime: null },
+  { coinId: 'figure-heloc', asOf: '2026-11-23', volatility30d: 58.3, currentDrawdown: -0.012, valueAtRisk95: 0.0433, regime: regime('up', 'high') },
 ];
 
 function mockQueries(marketRisk: unknown) {
@@ -115,7 +117,7 @@ describe('Dashboard', () => {
     expect(within(today).getByText('64%')).toBeInTheDocument();
     expect(within(today).getByText('-61%')).toBeInTheDocument();
     expect(within(today).getByRole('link', { name: 'XRP, from its 1-year high' })).toHaveAttribute('href', '/crypto/XRP?tab=risk');
-    expect(within(today).getByText(/5 of the 9 largest coins, stablecoins left out · models as of Nov 23, 2026/)).toBeInTheDocument();
+    expect(within(today).getByText(/5 of the 10 largest coins, stablecoins and tokenized assets left out · models as of Nov 23, 2026/)).toBeInTheDocument();
   });
 
   it('leaves the market row out until the risk data loads', () => {
@@ -124,6 +126,30 @@ describe('Dashboard', () => {
 
     expect(screen.queryByRole('region', { name: 'Market today' })).not.toBeInTheDocument();
     expect(cardFor('Bitcoin')).toBeInTheDocument();
+  });
+
+  it('shows what changed, leaving out stablecoins and tokenized assets, when there is an earlier run to compare with', () => {
+    mockQueries({
+      computedAt: '2026-11-23T01:00:47.480Z',
+      rows: risk,
+      previousComputedAt: '2026-11-22T01:00:41.102Z',
+      events: [
+        { coinId: 'ethereum', kind: 'trendDown' },
+        { coinId: 'tether', kind: 'trendDown' },
+        { coinId: 'figure-heloc', kind: 'trendUp' },
+      ],
+    });
+    renderPage();
+
+    const unusual = screen.getByRole('region', { name: 'Unusual today' });
+    expect(within(unusual).getByRole('link', { name: /Ethereum/ })).toHaveAttribute('href', '/crypto/ETH?tab=risk');
+    expect(within(unusual).queryByText(/Tether/)).not.toBeInTheDocument();
+    expect(within(unusual).queryByText(/Figure Heloc/)).not.toBeInTheDocument();
+  });
+
+  it('leaves the changes out when there is no earlier run to compare with', () => {
+    renderPage();
+    expect(screen.queryByRole('region', { name: 'Unusual today' })).not.toBeInTheDocument();
   });
 
   it('links the three latest research posts', () => {

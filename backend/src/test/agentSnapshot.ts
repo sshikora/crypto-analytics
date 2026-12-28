@@ -57,6 +57,8 @@ export function agentSnapshot(): AgentSnapshot {
     marketRisk: {
       computedAt: `${asOf}T01:04:00Z`,
       rows: Object.values(riskSummaries).map(s => marketRiskRow(asOf, s)),
+      previousComputedAt: null,
+      events: [],
     },
     regimeModels: {
       bitcoin: {

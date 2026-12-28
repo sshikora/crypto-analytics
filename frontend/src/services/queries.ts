@@ -439,6 +439,13 @@ export const GET_MARKET_RISK = gql`
         regime {
           ${REGIME_FIELDS}
         }
+        lastDayReturn
+        lastDayValueAtRisk95
+      }
+      previousComputedAt
+      events {
+        coinId
+        kind
       }
     }
   }

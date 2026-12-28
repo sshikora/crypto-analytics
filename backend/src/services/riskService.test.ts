@@ -2,14 +2,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMarketRisk, getRegimeModel, getRiskSummary, marketRiskRow, RegimeModel, RISK_SUMMARY_VERSION, summarizeRisk } from './riskService';
-import { getLatestMarketSnapshot, getLatestRegimeModel, getLatestRiskSummary } from '../repositories/coinMetricsRepository';
+import { getLatestMarketSnapshots, getLatestRegimeModel, getLatestRiskSummary } from '../repositories/coinMetricsRepository';
 import { getDailyPrices, StoredPrice } from '../repositories/priceHistoryRepository';
 import { harForecastVariance } from '../models/har';
 
 vi.mock('../repositories/priceHistoryRepository', () => ({ getDailyPrices: vi.fn() }));
 vi.mock('../repositories/coinMetricsRepository', () => ({
   getLatestRiskSummary: vi.fn(),
-  getLatestMarketSnapshot: vi.fn(),
+  getLatestMarketSnapshots: vi.fn(),
   getLatestRegimeModel: vi.fn(),
 }));
 vi.mock('../models/har', async (importOriginal) => {
@@ -142,6 +142,18 @@ describe('summarizeRisk on the validated BTC sample', () => {
     expect(v.levels[0].methods.find(m => m.method === 'normal')!.backtest.passes).toBe(false);
   });
 
+  it("checks the latest day's return against the 95% filtered VaR from the day before, as the backtest does", () => {
+    const { lastDay } = summarizeRisk('bitcoin', btcPrices).valueAtRisk!;
+    const dayBefore = summarizeRisk('bitcoin', btcPrices.slice(0, -1)).valueAtRisk!;
+    const fhs = (v: typeof dayBefore) => v.levels[0].methods.find(m => m.method === 'filteredHistorical')!;
+    const ref = varFixture.reference.levels[0].methods.filteredHistorical;
+    const [last, beforeLast] = [btcPrices.at(-1)!.price, btcPrices.at(-2)!.price];
+
+    expect(lastDay!.return).toBeCloseTo(last / beforeLast - 1, 15);
+    expect(lastDay!.valueAtRisk95).toBe(fhs(dayBefore).valueAtRisk);
+    expect(lastDay!.return < -lastDay!.valueAtRisk95).toBe(ref.exceptions.includes(ref.days - 1));
+  });
+
   it('fits GARCH(1,1) to the daily returns with diagnostics', () => {
     const g = summarizeRisk('bitcoin', btcPrices).garch!;
     const ref = garchFixture.reference;
@@ -218,11 +230,15 @@ describe('summarizeRisk on the validated BTC sample', () => {
       currentDrawdown: summary.performance!.drawdown.currentDrawdown,
       valueAtRisk95: fhs.valueAtRisk,
       regime: summary.regime,
+      lastDayReturn: summary.valueAtRisk!.lastDay!.return,
+      lastDayValueAtRisk95: summary.valueAtRisk!.lastDay!.valueAtRisk95,
     });
     expect(marketRiskRow('2026-10-21', summarizeRisk('new', btcPrices.slice(-20)))).toMatchObject({
       currentDrawdown: null,
       valueAtRisk95: null,
       regime: null,
+      lastDayReturn: null,
+      lastDayValueAtRisk95: null,
     });
   });
 
@@ -380,22 +396,46 @@ describe('getRegimeModel', () => {
 });
 
 describe('getMarketRisk', () => {
-  const rows = [{ coinId: 'bitcoin', asOf: '2026-10-26', volatility30d: 25, currentDrawdown: -0.27, valueAtRisk95: 0.027, regime: null }];
+  const regime = (trend: 'up' | 'down') => ({
+    trend,
+    movingAverage: 100,
+    priceToMovingAverage: trend === 'up' ? 1.1 : 0.9,
+    volatilityPercentile: 0.5,
+    volatilityLevel: 'normal' as const,
+  });
+  const row = (asOf: string, trend: 'up' | 'down') => ({
+    coinId: 'bitcoin',
+    asOf,
+    volatility30d: 25,
+    currentDrawdown: -0.27,
+    valueAtRisk95: 0.027,
+    regime: regime(trend),
+  });
+  const today = { rows: [row('2026-10-26', 'down')], version: RISK_SUMMARY_VERSION, computedAt: '2026-10-26T01:00:00.000Z' };
+  const yesterday = { rows: [row('2026-10-25', 'up')], version: RISK_SUMMARY_VERSION, computedAt: '2026-10-25T01:00:00.000Z' };
 
   beforeEach(() => {
-    vi.mocked(getLatestMarketSnapshot).mockReset();
+    vi.mocked(getLatestMarketSnapshots).mockReset();
   });
 
-  it('returns nothing until a snapshot in the current version exists, then caches it', async () => {
-    vi.mocked(getLatestMarketSnapshot).mockResolvedValueOnce(null);
+  // One test, since the result is cached for the module's lifetime
+  it('returns nothing until a snapshot in the current version exists, compares it with the one before, then caches it', async () => {
+    vi.mocked(getLatestMarketSnapshots).mockResolvedValueOnce([]);
     await expect(getMarketRisk()).resolves.toBeNull();
 
-    vi.mocked(getLatestMarketSnapshot).mockResolvedValueOnce({ rows, version: RISK_SUMMARY_VERSION - 1, computedAt: 'x' });
+    vi.mocked(getLatestMarketSnapshots).mockResolvedValueOnce([{ ...today, version: RISK_SUMMARY_VERSION - 1 }]);
     await expect(getMarketRisk()).resolves.toBeNull();
 
-    vi.mocked(getLatestMarketSnapshot).mockResolvedValueOnce({ rows, version: RISK_SUMMARY_VERSION, computedAt: '2026-10-26T01:00:00.000Z' });
-    await expect(getMarketRisk()).resolves.toEqual({ computedAt: '2026-10-26T01:00:00.000Z', rows });
-    await expect(getMarketRisk()).resolves.toEqual({ computedAt: '2026-10-26T01:00:00.000Z', rows });
-    expect(getLatestMarketSnapshot).toHaveBeenCalledTimes(3);
+    vi.mocked(getLatestMarketSnapshots).mockResolvedValueOnce([today, yesterday]);
+    const expected = {
+      computedAt: today.computedAt,
+      rows: today.rows,
+      previousComputedAt: yesterday.computedAt,
+      events: [{ coinId: 'bitcoin', kind: 'trendDown' }],
+    };
+    await expect(getMarketRisk()).resolves.toEqual(expected);
+    await expect(getMarketRisk()).resolves.toEqual(expected);
+    expect(getLatestMarketSnapshots).toHaveBeenCalledTimes(3);
+    expect(getLatestMarketSnapshots).toHaveBeenCalledWith(2);
   });
 });

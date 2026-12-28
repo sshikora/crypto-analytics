@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  getLatestMarketSnapshot,
+  getLatestMarketSnapshots,
   getLatestPortfolios,
   getLatestRegimeModel,
   getLatestRiskSummary,
@@ -68,13 +68,19 @@ describe('coinMetricsRepository', () => {
     vi.mocked(dynamodb.send).mockResolvedValue({ Items: [{ rows: [], version: 5, computedAt: 't' }] } as never);
 
     await saveMarketSnapshot('2026-10-26', [], 5, 't');
-    await getLatestMarketSnapshot();
+    await expect(getLatestMarketSnapshots(2)).resolves.toEqual([{ rows: [], version: 5, computedAt: 't' }]);
 
     const put = vi.mocked(dynamodb.send).mock.calls[0][0].input as any;
     const query = vi.mocked(dynamodb.send).mock.calls[1][0].input as any;
     expect(put.Item).toEqual({ coinId: '__market__', date: '2026-10-26', version: 5, computedAt: 't', rows: [] });
     expect(query.ExpressionAttributeValues).toEqual({ ':coinId': '__market__' });
     expect(query.ScanIndexForward).toBe(false);
+    expect(query.Limit).toBe(2);
+  });
+
+  it('reads no market snapshots as an empty list', async () => {
+    vi.mocked(dynamodb.send).mockResolvedValue({} as never);
+    await expect(getLatestMarketSnapshots(2)).resolves.toEqual([]);
   });
 
   it('stores the portfolios as JSON under their own key and parses them back', async () => {
