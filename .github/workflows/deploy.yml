@@ -125,6 +125,32 @@ jobs:
           docker push $ECR_REGISTRY/$ECR_BATCH_REPO:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_BATCH_REPO:latest
 
+      - name: Update backend secrets in SSM
+        env:
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          CQL_ANTHROPIC_API_KEY: ${{ secrets.CQL_ANTHROPIC_API_KEY }}
+        run: |
+          aws ssm put-parameter --name "$SSM_SECRET_PREFIX/COINGECKO_API_KEY" --type SecureString --value "$COINGECKO_API_KEY" --overwrite > /dev/null
+          # Until the secret is set, the parameter keeps its placeholder and the Ask page reports that it's unavailable
+          if [ -n "$CQL_ANTHROPIC_API_KEY" ]; then
+            aws ssm put-parameter --name "$SSM_SECRET_PREFIX/CQL_ANTHROPIC_API_KEY" --type SecureString --value "$CQL_ANTHROPIC_API_KEY" --overwrite > /dev/null
+          fi
+
+      - name: Deploy backend to ECS
+        env:
+          IMAGE: ${{ steps.build-backend.outputs.image }}
+        run: |
+          aws ecs describe-task-definition --task-definition "$ECS_TASK_FAMILY" --query taskDefinition > task-def.json
+          jq --arg image "$IMAGE" '.containerDefinitions[0].image = $image
+            | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)' \
+            task-def.json > new-task-def.json
+          TASK_DEF_ARN=$(aws ecs register-task-definition --cli-input-json file://new-task-def.json \
+            --query taskDefinition.taskDefinitionArn --output text)
+          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" \
+            --task-definition "$TASK_DEF_ARN" --force-new-deployment > /dev/null
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
+
+      # The backend goes first so the new frontend never queries fields the live API does not have yet
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
@@ -159,28 +185,3 @@ jobs:
           aws cloudfront create-invalidation \
             --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
             --paths "/*"
-
-      - name: Update backend secrets in SSM
-        env:
-          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
-          CQL_ANTHROPIC_API_KEY: ${{ secrets.CQL_ANTHROPIC_API_KEY }}
-        run: |
-          aws ssm put-parameter --name "$SSM_SECRET_PREFIX/COINGECKO_API_KEY" --type SecureString --value "$COINGECKO_API_KEY" --overwrite > /dev/null
-          # Until the secret is set, the parameter keeps its placeholder and the Ask page reports that it's unavailable
-          if [ -n "$CQL_ANTHROPIC_API_KEY" ]; then
-            aws ssm put-parameter --name "$SSM_SECRET_PREFIX/CQL_ANTHROPIC_API_KEY" --type SecureString --value "$CQL_ANTHROPIC_API_KEY" --overwrite > /dev/null
-          fi
-
-      - name: Deploy backend to ECS
-        env:
-          IMAGE: ${{ steps.build-backend.outputs.image }}
-        run: |
-          aws ecs describe-task-definition --task-definition "$ECS_TASK_FAMILY" --query taskDefinition > task-def.json
-          jq --arg image "$IMAGE" '.containerDefinitions[0].image = $image
-            | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)' \
-            task-def.json > new-task-def.json
-          TASK_DEF_ARN=$(aws ecs register-task-definition --cli-input-json file://new-task-def.json \
-            --query taskDefinition.taskDefinitionArn --output text)
-          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" \
-            --task-definition "$TASK_DEF_ARN" --force-new-deployment > /dev/null
-          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
