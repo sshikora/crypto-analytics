@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 import { Cryptocurrency, MarketEvent, MarketEventKind, MarketRiskRow } from '../types/crypto';
+import { ordinal, percent } from '@/components/riskEventText';
 
 interface UnusualTodayProps {
   coins: { crypto: Cryptocurrency; risk: MarketRiskRow }[];
@@ -10,15 +11,6 @@ interface UnusualTodayProps {
 }
 
 const LINK = 'text-primary-600 hover:text-primary-700';
-
-function percent(fraction: number): string {
-  return `${(Math.abs(fraction) * 100).toFixed(1)}%`;
-}
-
-function ordinal(n: number): string {
-  const suffix = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
-  return `${n}${suffix}`;
-}
 
 function describe(kind: MarketEventKind, risk: MarketRiskRow): string {
   const percentile = risk.regime ? ` (${ordinal(Math.round(risk.regime.volatilityPercentile * 100))} percentile)` : '';

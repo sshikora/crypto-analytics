@@ -1,6 +1,17 @@
 export enum NotificationRuleType {
   MA_CROSSOVER = 'MA_CROSSOVER',
   PRICE_MA_CROSSOVER = 'PRICE_MA_CROSSOVER',
+  RISK_EVENT = 'RISK_EVENT',
+}
+
+export type RiskEventKind = 'varBreach' | 'volatilityHigh' | 'volatilityEased';
+
+export interface RiskEvent {
+  kind: RiskEventKind;
+  date: string;
+  dayReturn?: number | null;
+  valueAtRisk95?: number | null;
+  volatilityPercentile?: number | null;
 }
 
 export enum CrossDirection {
@@ -24,6 +35,7 @@ export interface NotificationRule {
   ruleType: NotificationRuleType;
   maPeriods: number[];
   crossDirection: CrossDirection;
+  riskEvents?: RiskEventKind[] | null;
   inAppEnabled: boolean;
   emailEnabled: boolean;
   isActive: boolean;
@@ -43,10 +55,12 @@ export interface Notification {
   ruleId: string;
   coinId: string;
   coinSymbol: string;
-  crossoverType: CrossoverType;
+  // Null on risk change notifications, which carry riskEvents instead
+  crossoverType: CrossoverType | null;
   maPeriods: number[];
-  priceAtCrossover: number;
+  priceAtCrossover: number | null;
   maValuesAtCrossover: MAValue[];
+  riskEvents?: RiskEvent[] | null;
   isRead: boolean;
   emailSent: boolean;
   triggeredAt: string;
@@ -57,14 +71,16 @@ export interface CreateNotificationRuleInput {
   coinId: string;
   coinSymbol: string;
   ruleType: NotificationRuleType;
-  maPeriods: number[];
-  crossDirection: CrossDirection;
+  maPeriods?: number[];
+  crossDirection?: CrossDirection;
+  riskEvents?: RiskEventKind[];
   inAppEnabled: boolean;
   emailEnabled: boolean;
 }
 
 export interface UpdateNotificationRuleInput {
   maPeriods?: number[];
+  riskEvents?: RiskEventKind[];
   crossDirection?: CrossDirection;
   inAppEnabled?: boolean;
   emailEnabled?: boolean;

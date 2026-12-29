@@ -10,6 +10,7 @@ const NOTIFICATION_RULE_FIELDS = gql`
     ruleType
     maPeriods
     crossDirection
+    riskEvents
     inAppEnabled
     emailEnabled
     isActive
@@ -32,6 +33,13 @@ const NOTIFICATION_FIELDS = gql`
     maValuesAtCrossover {
       period
       value
+    }
+    riskEvents {
+      kind
+      date
+      dayReturn
+      valueAtRisk95
+      volatilityPercentile
     }
     isRead
     emailSent

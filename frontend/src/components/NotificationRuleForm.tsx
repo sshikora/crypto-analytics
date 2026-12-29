@@ -7,12 +7,16 @@ import {
   CrossDirection,
   CreateNotificationRuleInput,
   UpdateNotificationRuleInput,
+  RiskEventKind,
 } from '../types/notification';
+import { RISK_EVENT_LABELS } from '@/components/riskEventText';
 
 interface NotificationRuleFormProps {
   coinId: string;
   coinSymbol: string;
   existingRule?: NotificationRule;
+  // Whether the nightly models cover the coin, which risk change alerts need
+  riskCovered: boolean;
   onClose: () => void;
   onSuccess?: () => void;
 }
@@ -20,11 +24,31 @@ interface NotificationRuleFormProps {
 const MA_PERIOD_OPTIONS = [7, 14, 21, 30, 50, 100, 200];
 const MAX_MA_PERIODS = 4;
 const MAX_RULES_PER_COIN = 3;
+const RISK_EVENT_KINDS = Object.keys(RISK_EVENT_LABELS) as RiskEventKind[];
+
+const RULE_TYPES = [
+  {
+    type: NotificationRuleType.MA_CROSSOVER,
+    label: 'MA Crossover',
+    hint: 'Get notified when moving averages cross each other (Golden/Death Cross)',
+  },
+  {
+    type: NotificationRuleType.PRICE_MA_CROSSOVER,
+    label: 'Price vs MA',
+    hint: 'Get notified when price crosses above or below a moving average',
+  },
+  {
+    type: NotificationRuleType.RISK_EVENT,
+    label: 'Risk changes',
+    hint: 'Get notified when the nightly risk models flag a change for this coin',
+  },
+];
 
 const NotificationRuleForm = ({
   coinId,
   coinSymbol,
   existingRule,
+  riskCovered,
   onClose,
   onSuccess,
 }: NotificationRuleFormProps) => {
@@ -41,6 +65,9 @@ const NotificationRuleForm = ({
   const [crossDirection, setCrossDirection] = useState<CrossDirection>(
     existingRule?.crossDirection || CrossDirection.BOTH
   );
+  const [riskEvents, setRiskEvents] = useState<RiskEventKind[]>(
+    existingRule?.riskEvents ?? RISK_EVENT_KINDS
+  );
   const [inAppEnabled, setInAppEnabled] = useState(
     existingRule?.inAppEnabled ?? true
   );
@@ -51,10 +78,26 @@ const NotificationRuleForm = ({
     existingRule?.isActive ?? true
   );
 
-  const existingRulesCount = getRulesForCoin(coinId).length;
-  const canCreateNewRule = existingRule || existingRulesCount < MAX_RULES_PER_COIN;
+  const coinRules = getRulesForCoin(coinId);
+  const canCreateNewRule = existingRule || coinRules.length < MAX_RULES_PER_COIN;
 
   const isPriceRule = ruleType === NotificationRuleType.PRICE_MA_CROSSOVER;
+  const isRiskRule = ruleType === NotificationRuleType.RISK_EVENT;
+
+  // The API allows one risk change alert per coin, and only for coins in the nightly models
+  const riskUnavailable = !riskCovered
+    ? 'Risk change alerts cover the coins in the nightly risk models.'
+    : coinRules.some(rule => rule.ruleType === NotificationRuleType.RISK_EVENT)
+      ? 'You already have a risk change alert for this coin.'
+      : null;
+
+  const toggleRiskEvent = (kind: RiskEventKind) => {
+    setRiskEvents(current =>
+      current.includes(kind)
+        ? current.filter(k => k !== kind)
+        : RISK_EVENT_KINDS.filter(k => k === kind || current.includes(k))
+    );
+  };
 
   // The price is compared with one average, while a crossover needs at least two
   const chooseRuleType = (type: NotificationRuleType) => {
@@ -84,7 +127,11 @@ const NotificationRuleForm = ({
     setIsSubmitting(true);
 
     try {
-      if (!isPriceRule && maPeriods.length < 2) {
+      if (isRiskRule && riskEvents.length === 0) {
+        throw new Error('Please choose at least one risk change');
+      }
+
+      if (!isRiskRule && !isPriceRule && maPeriods.length < 2) {
         throw new Error('Please select at least 2 moving average periods');
       }
 
@@ -94,8 +141,7 @@ const NotificationRuleForm = ({
 
       if (existingRule) {
         const input: UpdateNotificationRuleInput = {
-          maPeriods,
-          crossDirection,
+          ...(isRiskRule ? { riskEvents } : { maPeriods, crossDirection }),
           inAppEnabled,
           emailEnabled,
           isActive,
@@ -106,8 +152,7 @@ const NotificationRuleForm = ({
           coinId,
           coinSymbol,
           ruleType,
-          maPeriods,
-          crossDirection,
+          ...(isRiskRule ? { riskEvents } : { maPeriods, crossDirection }),
           inAppEnabled,
           emailEnabled,
         };
@@ -187,99 +232,121 @@ const NotificationRuleForm = ({
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
           Alert Type
         </label>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => chooseRuleType(NotificationRuleType.MA_CROSSOVER)}
-            disabled={!!existingRule}
-            className={`px-3 py-2 text-sm rounded-md border transition-colors ${
-              ruleType === NotificationRuleType.MA_CROSSOVER
-                ? 'bg-indigo-50 dark:bg-indigo-900/30 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
-                : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
-            } ${existingRule ? 'opacity-50 cursor-not-allowed' : ''}`}
-          >
-            MA Crossover
-          </button>
-          <button
-            type="button"
-            onClick={() => chooseRuleType(NotificationRuleType.PRICE_MA_CROSSOVER)}
-            disabled={!!existingRule}
-            className={`px-3 py-2 text-sm rounded-md border transition-colors ${
-              ruleType === NotificationRuleType.PRICE_MA_CROSSOVER
-                ? 'bg-indigo-50 dark:bg-indigo-900/30 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
-                : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
-            } ${existingRule ? 'opacity-50 cursor-not-allowed' : ''}`}
-          >
-            Price vs MA
-          </button>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {RULE_TYPES.map(option => {
+            const disabled = !!existingRule || (option.type === NotificationRuleType.RISK_EVENT && !!riskUnavailable);
+            return (
+              <button
+                key={option.type}
+                type="button"
+                onClick={() => chooseRuleType(option.type)}
+                disabled={disabled}
+                aria-pressed={ruleType === option.type}
+                className={`px-3 py-2 text-sm rounded-md border transition-colors ${
+                  ruleType === option.type
+                    ? 'bg-indigo-50 dark:bg-indigo-900/30 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
+                    : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
+                } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+              >
+                {option.label}
+              </button>
+            );
+          })}
         </div>
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          {ruleType === NotificationRuleType.MA_CROSSOVER
-            ? 'Get notified when moving averages cross each other (Golden/Death Cross)'
-            : 'Get notified when price crosses above or below a moving average'}
+          {RULE_TYPES.find(option => option.type === ruleType)!.hint}
         </p>
+        {!existingRule && riskUnavailable && (
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{riskUnavailable}</p>
+        )}
       </div>
 
-      {/* MA Periods */}
-      <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          {isPriceRule
-            ? 'Moving Average Period'
-            : `Moving Average Periods (${maPeriods.length}/${MAX_MA_PERIODS} selected)`}
-        </label>
-        <div className="flex flex-wrap gap-2">
-          {MA_PERIOD_OPTIONS.map(period => (
-            <button
-              key={period}
-              type="button"
-              onClick={() => handleMaPeriodToggle(period)}
-              aria-pressed={maPeriods.includes(period)}
-              className={`px-3 py-1.5 text-sm rounded-full transition-colors ${
-                maPeriods.includes(period)
-                  ? 'bg-indigo-500 text-white'
-                  : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-              } ${
-                !isPriceRule && !maPeriods.includes(period) && maPeriods.length >= MAX_MA_PERIODS
-                  ? 'opacity-50 cursor-not-allowed'
-                  : ''
-              }`}
-              disabled={!isPriceRule && !maPeriods.includes(period) && maPeriods.length >= MAX_MA_PERIODS}
-            >
-              {period}-day
-            </button>
-          ))}
-        </div>
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          {isPriceRule ? 'Select the average to compare the price with' : 'Select 2-4 periods to monitor'}
-        </p>
-      </div>
+      {isRiskRule && (
+        <fieldset className="mb-4">
+          <legend className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Changes to report</legend>
+          <div className="space-y-2">
+            {RISK_EVENT_KINDS.map(kind => (
+              <label key={kind} className="flex items-center">
+                <input
+                  type="checkbox"
+                  checked={riskEvents.includes(kind)}
+                  onChange={() => toggleRiskEvent(kind)}
+                  className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">{RISK_EVENT_LABELS[kind]}</span>
+              </label>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            Checked after each nightly run, at about 01:00 UTC. All of a night's changes come in one notification.
+          </p>
+        </fieldset>
+      )}
 
-      {/* Cross Direction */}
-      <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Alert Direction
-        </label>
-        <div className="grid grid-cols-3 gap-2">
-          {[
-            { value: CrossDirection.BOTH, label: 'Both' },
-            { value: CrossDirection.ABOVE, label: 'Bullish Only' },
-            { value: CrossDirection.BELOW, label: 'Bearish Only' },
-          ].map(option => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => setCrossDirection(option.value)}
-              className={`px-3 py-2 text-sm rounded-md border transition-colors ${
-                crossDirection === option.value
-                  ? 'bg-indigo-50 dark:bg-indigo-900/30 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
-                  : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      {!isRiskRule && (
+        <>
+          {/* MA Periods */}
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              {isPriceRule
+                ? 'Moving Average Period'
+                : `Moving Average Periods (${maPeriods.length}/${MAX_MA_PERIODS} selected)`}
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {MA_PERIOD_OPTIONS.map(period => (
+                <button
+                  key={period}
+                  type="button"
+                  onClick={() => handleMaPeriodToggle(period)}
+                  aria-pressed={maPeriods.includes(period)}
+                  className={`px-3 py-1.5 text-sm rounded-full transition-colors ${
+                    maPeriods.includes(period)
+                      ? 'bg-indigo-500 text-white'
+                      : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                  } ${
+                    !isPriceRule && !maPeriods.includes(period) && maPeriods.length >= MAX_MA_PERIODS
+                      ? 'opacity-50 cursor-not-allowed'
+                      : ''
+                  }`}
+                  disabled={!isPriceRule && !maPeriods.includes(period) && maPeriods.length >= MAX_MA_PERIODS}
+                >
+                  {period}-day
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              {isPriceRule ? 'Select the average to compare the price with' : 'Select 2-4 periods to monitor'}
+            </p>
+          </div>
+
+          {/* Cross Direction */}
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Alert Direction
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { value: CrossDirection.BOTH, label: 'Both' },
+                { value: CrossDirection.ABOVE, label: 'Bullish Only' },
+                { value: CrossDirection.BELOW, label: 'Bearish Only' },
+              ].map(option => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setCrossDirection(option.value)}
+                  className={`px-3 py-2 text-sm rounded-md border transition-colors ${
+                    crossDirection === option.value
+                      ? 'bg-indigo-50 dark:bg-indigo-900/30 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
+                      : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Notification Methods */}
       <div className="mb-4">
@@ -309,7 +376,7 @@ const NotificationRuleForm = ({
               Email notification
             </span>
             <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">
-              (max 1 per 5 minutes)
+              (at most one a day per alert)
             </span>
           </label>
         </div>

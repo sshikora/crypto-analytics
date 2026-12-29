@@ -1,6 +1,7 @@
 import { useNotifications } from '../context/NotificationContext';
 import { Notification, CrossoverType } from '../types/notification';
 import { Link } from 'react-router-dom';
+import { notificationLink, RISK_NOTIFICATION_LABEL, riskNotificationMessage } from '@/components/riskEventText';
 
 interface NotificationCenterProps {
   onClose: () => void;
@@ -50,6 +51,9 @@ const formatTimeAgo = (dateString: string): string => {
 };
 
 const getNotificationMessage = (notification: Notification): string => {
+  if (notification.riskEvents?.length) {
+    return riskNotificationMessage(notification);
+  }
   const periods = notification.maPeriods.join('/');
   switch (notification.crossoverType) {
     case CrossoverType.GOLDEN_CROSS:
@@ -79,7 +83,7 @@ const NotificationItem = ({ notification, onMarkAsRead }: NotificationItemProps)
 
   return (
     <Link
-      to={`/crypto/${notification.coinSymbol}`}
+      to={notificationLink(notification)}
       onClick={handleClick}
       className={`block px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
         !notification.isRead ? 'bg-blue-50 dark:bg-blue-900/20' : ''
@@ -101,17 +105,23 @@ const NotificationItem = ({ notification, onMarkAsRead }: NotificationItemProps)
           </div>
 
           <div className="mt-0.5">
-            <span className={`text-sm font-medium ${getCrossoverTypeColor(notification.crossoverType)}`}>
-              {getCrossoverTypeLabel(notification.crossoverType)}
-            </span>
+            {notification.crossoverType ? (
+              <span className={`text-sm font-medium ${getCrossoverTypeColor(notification.crossoverType)}`}>
+                {getCrossoverTypeLabel(notification.crossoverType)}
+              </span>
+            ) : (
+              <span className="text-sm font-medium text-amber-600 dark:text-amber-400">{RISK_NOTIFICATION_LABEL}</span>
+            )}
           </div>
 
-          <p className="mt-1 text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
+          <p className={`mt-1 text-sm text-gray-600 dark:text-gray-300 ${notification.riskEvents?.length ? '' : 'line-clamp-2'}`}>
             {getNotificationMessage(notification)}
           </p>
 
           <div className="mt-1 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-            <span>Price: ${notification.priceAtCrossover.toLocaleString()}</span>
+            {notification.priceAtCrossover != null && (
+              <span>Price: ${notification.priceAtCrossover.toLocaleString()}</span>
+            )}
             {notification.emailSent && (
               <span className="flex items-center gap-1">
                 <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
@@ -187,7 +197,7 @@ const NotificationCenter = ({ onClose }: NotificationCenterProps) => {
               />
             </svg>
             <p className="mt-2 text-sm">No notifications yet</p>
-            <p className="mt-1 text-xs">Set up crossover alerts to get notified</p>
+            <p className="mt-1 text-xs">Set up alerts on a coin's page to get notified</p>
           </div>
         ) : (
           <div className="divide-y divide-gray-100 dark:divide-gray-700">
@@ -205,13 +215,9 @@ const NotificationCenter = ({ onClose }: NotificationCenterProps) => {
       {/* Footer */}
       {notifications.length > 0 && (
         <div className="px-4 py-2 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
-          <Link
-            to="/settings/notifications"
-            onClick={onClose}
-            className="text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300"
-          >
-            Manage notification settings
-          </Link>
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            Each coin's alerts are managed on its page.
+          </p>
         </div>
       )}
     </div>

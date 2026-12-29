@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useNotifications } from '../context/NotificationContext';
 import { CrossoverType, Notification } from '../types/notification';
+import { notificationLink, RISK_NOTIFICATION_LABEL, riskNotificationMessage } from '@/components/riskEventText';
 
-const getCrossoverTypeLabel = (type: CrossoverType): string => {
+const getCrossoverTypeLabel = (type: CrossoverType | null): string => {
   switch (type) {
     case CrossoverType.GOLDEN_CROSS:
       return 'Golden Cross';
@@ -14,11 +15,11 @@ const getCrossoverTypeLabel = (type: CrossoverType): string => {
     case CrossoverType.PRICE_BELOW_MA:
       return 'Price Below MA';
     default:
-      return type;
+      return RISK_NOTIFICATION_LABEL;
   }
 };
 
-const getCrossoverColors = (type: CrossoverType): { bg: string; border: string; icon: string } => {
+const getCrossoverColors = (type: CrossoverType | null): { bg: string; border: string; icon: string } => {
   switch (type) {
     case CrossoverType.GOLDEN_CROSS:
     case CrossoverType.PRICE_ABOVE_MA:
@@ -44,6 +45,9 @@ const getCrossoverColors = (type: CrossoverType): { bg: string; border: string; 
 };
 
 const getNotificationMessage = (notification: Notification): string => {
+  if (notification.riskEvents?.length) {
+    return riskNotificationMessage(notification);
+  }
   const periods = notification.maPeriods.join('/');
   switch (notification.crossoverType) {
     case CrossoverType.GOLDEN_CROSS:
@@ -145,7 +149,7 @@ const NotificationToast = () => {
 
               <div className="mt-2">
                 <Link
-                  to={`/crypto/${toastNotification.coinSymbol}`}
+                  to={notificationLink(toastNotification)}
                   onClick={handleClick}
                   className="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                 >
