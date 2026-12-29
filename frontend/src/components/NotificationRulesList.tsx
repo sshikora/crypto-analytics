@@ -1,7 +1,11 @@
 import { useState } from 'react';
+import { useQuery } from '@apollo/client';
 import { useNotifications } from '../context/NotificationContext';
 import { NotificationRule, NotificationRuleType, CrossDirection } from '../types/notification';
 import NotificationRuleForm from './NotificationRuleForm';
+import { RISK_EVENT_LABELS } from '@/components/riskEventText';
+import { GET_MARKET_RISK } from '@/services/queries';
+import type { MarketRiskRow } from '@/types/crypto';
 
 interface NotificationRulesListProps {
   coinId: string;
@@ -14,6 +18,8 @@ const getRuleTypeLabel = (type: NotificationRuleType): string => {
       return 'MA Crossover';
     case NotificationRuleType.PRICE_MA_CROSSOVER:
       return 'Price vs MA';
+    case NotificationRuleType.RISK_EVENT:
+      return 'Risk changes';
     default:
       return type;
   }
@@ -75,18 +81,18 @@ const RuleCard = ({ rule, onEdit, onDelete }: RuleCardProps) => {
           </div>
 
           <div className="mt-2 flex flex-wrap gap-1">
-            {rule.maPeriods.map(period => (
+            {(rule.riskEvents ?? rule.maPeriods).map(item => (
               <span
-                key={period}
+                key={item}
                 className="px-2 py-0.5 text-xs bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded"
               >
-                {period}-day
+                {typeof item === 'number' ? `${item}-day` : RISK_EVENT_LABELS[item]}
               </span>
             ))}
           </div>
 
           <div className="mt-2 flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
-            <span>Direction: {getCrossDirectionLabel(rule.crossDirection)}</span>
+            {!rule.riskEvents && <span>Direction: {getCrossDirectionLabel(rule.crossDirection)}</span>}
             <span className="flex items-center gap-1">
               {rule.inAppEnabled && (
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -156,6 +162,8 @@ const NotificationRulesList = ({ coinId, coinSymbol }: NotificationRulesListProp
   const [editingRule, setEditingRule] = useState<NotificationRule | null>(null);
 
   const rules = getRulesForCoin(coinId);
+  const { data: marketData } = useQuery<{ marketRisk: { rows: MarketRiskRow[] } | null }>(GET_MARKET_RISK);
+  const riskCovered = !!marketData?.marketRisk?.rows.some(row => row.coinId === coinId);
 
   const handleEdit = (rule: NotificationRule) => {
     setEditingRule(rule);
@@ -181,6 +189,7 @@ const NotificationRulesList = ({ coinId, coinSymbol }: NotificationRulesListProp
         coinId={coinId}
         coinSymbol={coinSymbol}
         existingRule={editingRule || undefined}
+        riskCovered={riskCovered}
         onClose={handleCloseForm}
       />
     );
@@ -190,7 +199,7 @@ const NotificationRulesList = ({ coinId, coinSymbol }: NotificationRulesListProp
     <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
-          Crossover Alerts
+          Alerts
         </h3>
         <button
           onClick={() => setShowForm(true)}
@@ -226,7 +235,7 @@ const NotificationRulesList = ({ coinId, coinSymbol }: NotificationRulesListProp
             No alerts set up
           </p>
           <p className="text-xs text-gray-400 dark:text-gray-500">
-            Get notified when moving averages cross
+            Get notified when moving averages cross or the risk models flag a change
           </p>
         </div>
       ) : (
