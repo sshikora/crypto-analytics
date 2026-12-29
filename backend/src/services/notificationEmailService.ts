@@ -5,6 +5,7 @@ import {
   CrossoverType,
   markNotificationEmailSent,
 } from '../db/notificationDynamodb';
+import { describeRiskEvent, riskEventSubject } from './riskEventAlerts';
 
 const DOMAIN_NAME = process.env.DOMAIN_NAME || 'cryptoquantlab.com';
 
@@ -93,14 +94,19 @@ function formatMAValues(maValues: Record<string, number>): string {
 /**
  * Generate HTML email for crossover alert
  */
+// Coin pages are addressed by symbol, and the rules for a coin are managed on its page
+function coinPageUrl(notification: Notification, tab?: string): string {
+  return `https://${DOMAIN_NAME}/crypto/${notification.coinSymbol.toUpperCase()}${tab ? `?tab=${tab}` : ''}`;
+}
+
 function generateCrossoverEmailHtml(notification: Notification): string {
-  const crossoverColor = getCrossoverColor(notification.crossoverType);
-  const crossoverEmoji = getCrossoverEmoji(notification.crossoverType);
-  const crossoverTypeDisplay = formatCrossoverType(notification.crossoverType);
-  const formattedPrice = formatPrice(notification.priceAtCrossover);
+  const crossoverColor = getCrossoverColor(notification.crossoverType!);
+  const crossoverEmoji = getCrossoverEmoji(notification.crossoverType!);
+  const crossoverTypeDisplay = formatCrossoverType(notification.crossoverType!);
+  const formattedPrice = formatPrice(notification.priceAtCrossover!);
   const formattedMAValues = formatMAValues(notification.maValuesAtCrossover);
-  const coinDetailUrl = `https://${DOMAIN_NAME}/crypto/${notification.coinId}`;
-  const settingsUrl = `https://${DOMAIN_NAME}/notifications`;
+  const coinDetailUrl = coinPageUrl(notification);
+  const settingsUrl = coinDetailUrl;
 
   return `
 <!DOCTYPE html>
@@ -235,10 +241,10 @@ function getAlertDescription(notification: Notification): string {
  * Generate plain text email for crossover alert
  */
 function generateCrossoverEmailText(notification: Notification): string {
-  const crossoverTypeDisplay = formatCrossoverType(notification.crossoverType);
-  const formattedPrice = formatPrice(notification.priceAtCrossover);
-  const coinDetailUrl = `https://${DOMAIN_NAME}/crypto/${notification.coinId}`;
-  const settingsUrl = `https://${DOMAIN_NAME}/notifications`;
+  const crossoverTypeDisplay = formatCrossoverType(notification.crossoverType!);
+  const formattedPrice = formatPrice(notification.priceAtCrossover!);
+  const coinDetailUrl = coinPageUrl(notification);
+  const settingsUrl = coinDetailUrl;
 
   return `
 CRYPTO QUANT LAB - MOVING AVERAGE ALERT
@@ -262,6 +268,97 @@ Manage notifications: ${settingsUrl}
   `.trim();
 }
 
+function methodologyLinks(notification: Notification): { label: string; url: string }[] {
+  const kinds = new Set(notification.riskEvents!.map(e => e.kind));
+  return [
+    ...(kinds.has('varBreach') ? [{ label: 'How the VaR is backtested', url: `https://${DOMAIN_NAME}/methodology#backtesting` }] : []),
+    ...(kinds.has('volatilityHigh') || kinds.has('volatilityEased')
+      ? [{ label: 'How volatility levels are measured', url: `https://${DOMAIN_NAME}/methodology#regime` }]
+      : []),
+  ];
+}
+
+const RISK_INTRO = "Last night's model run found changes you asked to hear about.";
+
+function riskFooter(symbol: string): string {
+  return `You get at most one of these emails per coin per night. They describe what the models measured and aren't ` +
+    `trading advice. You can change or turn off this alert on the ${symbol} page.`;
+}
+
+function generateRiskEventEmailHtml(notification: Notification): string {
+  const symbol = notification.coinSymbol.toUpperCase();
+  const items = notification.riskEvents!
+    .map(event => `<li style="margin: 0 0 8px 0;">${describeRiskEvent(event)}</li>`)
+    .join('');
+  const links = methodologyLinks(notification)
+    .map(link => `<a href="${link.url}" style="color: #4f46e5; text-decoration: none;">${link.label}</a>`)
+    .join(' &middot; ');
+
+  return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${riskEventSubject(symbol, notification.riskEvents!)}</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f3f4f6;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f3f4f6; padding: 40px 20px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; background-color: #ffffff; border-radius: 8px; overflow: hidden;">
+          <tr>
+            <td style="padding: 28px 32px 8px 32px;">
+              <p style="margin: 0 0 4px 0; color: #6b7280; font-size: 13px;">CryptoQuantLab risk alert</p>
+              <h1 style="margin: 0; color: #111827; font-size: 22px; font-weight: 600;">${symbol}</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 32px 0 32px; color: #374151; font-size: 15px; line-height: 1.6;">
+              <p style="margin: 0 0 12px 0;">${RISK_INTRO}</p>
+              <ul style="margin: 0 0 20px 0; padding-left: 20px;">${items}</ul>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 0 32px 24px 32px;">
+              <a href="${coinPageUrl(notification, 'risk')}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 15px;">
+                See the ${symbol} Risk tab
+              </a>
+              <p style="margin: 16px 0 0 0; font-size: 13px;">${links}</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color: #f9fafb; padding: 20px 32px; border-top: 1px solid #e5e7eb; color: #6b7280; font-size: 12px; line-height: 1.5;">
+              <p style="margin: 0;">${riskFooter(symbol)} <a href="${coinPageUrl(notification)}" style="color: #4f46e5; text-decoration: none;">Manage alerts for ${symbol}</a></p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `.trim();
+}
+
+function generateRiskEventEmailText(notification: Notification): string {
+  const symbol = notification.coinSymbol.toUpperCase();
+  return [
+    `CryptoQuantLab risk alert for ${symbol}`,
+    '',
+    RISK_INTRO,
+    '',
+    ...notification.riskEvents!.map(event => `- ${describeRiskEvent(event)}`),
+    '',
+    `See the ${symbol} Risk tab: ${coinPageUrl(notification, 'risk')}`,
+    ...methodologyLinks(notification).map(link => `${link.label}: ${link.url}`),
+    '',
+    '---',
+    riskFooter(symbol),
+    `Manage alerts for ${symbol}: ${coinPageUrl(notification)}`,
+  ].join('\n');
+}
+
 /**
  * Service for sending notification emails
  */
@@ -282,7 +379,7 @@ export const notificationEmailService = {
     }
 
     try {
-      const crossoverTypeDisplay = formatCrossoverType(notification.crossoverType);
+      const crossoverTypeDisplay = formatCrossoverType(notification.crossoverType!);
       const subject = `[Crypto Alert] ${notification.coinSymbol.toUpperCase()} ${crossoverTypeDisplay}`;
 
       await emailService.sendEmail({
@@ -306,10 +403,30 @@ export const notificationEmailService = {
     }
   },
 
+  async sendRiskEventAlert(userEmail: string, userId: string, notification: Notification): Promise<boolean> {
+    try {
+      await emailService.sendEmail({
+        to: userEmail,
+        subject: riskEventSubject(notification.coinSymbol, notification.riskEvents!),
+        htmlBody: generateRiskEventEmailHtml(notification),
+        textBody: generateRiskEventEmailText(notification),
+      });
+      await markNotificationEmailSent(notification.notificationId);
+      console.log(`[NotificationEmail] Sent risk alert for ${notification.coinSymbol} to user ${userId}`);
+      return true;
+    } catch (error) {
+      console.error('[NotificationEmail] Failed to send risk alert email:', error);
+      return false;
+    }
+  },
+
   /**
    * Generate email preview (for testing/debugging)
    */
   generatePreview(notification: Notification): { html: string; text: string } {
+    if (notification.riskEvents) {
+      return { html: generateRiskEventEmailHtml(notification), text: generateRiskEventEmailText(notification) };
+    }
     return {
       html: generateCrossoverEmailHtml(notification),
       text: generateCrossoverEmailText(notification),

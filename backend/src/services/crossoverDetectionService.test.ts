@@ -390,6 +390,16 @@ describe('CrossoverDetectionService', () => {
       expect(Array.isArray(result)).toBe(true);
     });
 
+    it('leaves risk change rules to their own checker', async () => {
+      vi.mocked(notificationDb.getAllActiveRules).mockResolvedValue([
+        { ...mockRule1, ruleType: 'RISK_EVENT', maPeriods: [], riskEvents: ['varBreach'] },
+      ]);
+
+      await expect(processAllActiveRules()).resolves.toEqual([]);
+      expect(coinGeckoService.coinGeckoService.getPriceHistory).not.toHaveBeenCalled();
+      expect(notificationDb.updateNotificationRule).not.toHaveBeenCalled();
+    });
+
     it('should return empty array when no active rules', async () => {
       vi.mocked(notificationDb.getAllActiveRules).mockResolvedValue([]);
 

@@ -16,6 +16,7 @@ import { agentResolvers } from './resolvers/agentResolvers';
 import { apiRateLimiter } from './middleware/rateLimiter';
 import { optionalJwtAuth, AuthenticatedRequest } from './middleware/jwtAuth';
 import { runCrossoverChecker } from './jobs/crossoverChecker';
+import { runRiskEventChecker } from './jobs/riskEventChecker';
 
 const app = express();
 const port = process.env.PORT || 4000;
@@ -92,7 +93,12 @@ app.listen(port, () => {
       } catch (error) {
         console.error('[Cron] Crossover checker failed:', error);
       }
+      try {
+        await runRiskEventChecker();
+      } catch (error) {
+        console.error('[Cron] Risk event checker failed:', error);
+      }
     });
-    console.log('📊 Crossover checker scheduled (every 5 minutes)');
+    console.log('📊 Crossover and risk event checkers scheduled (every 5 minutes)');
   }
 });

@@ -54,8 +54,22 @@ const NotificationRuleForm = ({
   const existingRulesCount = getRulesForCoin(coinId).length;
   const canCreateNewRule = existingRule || existingRulesCount < MAX_RULES_PER_COIN;
 
+  const isPriceRule = ruleType === NotificationRuleType.PRICE_MA_CROSSOVER;
+
+  // The price is compared with one average, while a crossover needs at least two
+  const chooseRuleType = (type: NotificationRuleType) => {
+    setRuleType(type);
+    if (type === NotificationRuleType.PRICE_MA_CROSSOVER) {
+      setMaPeriods([maPeriods[maPeriods.length - 1]]);
+    } else if (maPeriods.length < 2) {
+      setMaPeriods([7, 21]);
+    }
+  };
+
   const handleMaPeriodToggle = (period: number) => {
-    if (maPeriods.includes(period)) {
+    if (isPriceRule) {
+      setMaPeriods([period]);
+    } else if (maPeriods.includes(period)) {
       if (maPeriods.length > 2) {
         setMaPeriods(maPeriods.filter(p => p !== period));
       }
@@ -70,7 +84,7 @@ const NotificationRuleForm = ({
     setIsSubmitting(true);
 
     try {
-      if (maPeriods.length < 2) {
+      if (!isPriceRule && maPeriods.length < 2) {
         throw new Error('Please select at least 2 moving average periods');
       }
 
@@ -176,7 +190,7 @@ const NotificationRuleForm = ({
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => setRuleType(NotificationRuleType.MA_CROSSOVER)}
+            onClick={() => chooseRuleType(NotificationRuleType.MA_CROSSOVER)}
             disabled={!!existingRule}
             className={`px-3 py-2 text-sm rounded-md border transition-colors ${
               ruleType === NotificationRuleType.MA_CROSSOVER
@@ -188,7 +202,7 @@ const NotificationRuleForm = ({
           </button>
           <button
             type="button"
-            onClick={() => setRuleType(NotificationRuleType.PRICE_MA_CROSSOVER)}
+            onClick={() => chooseRuleType(NotificationRuleType.PRICE_MA_CROSSOVER)}
             disabled={!!existingRule}
             className={`px-3 py-2 text-sm rounded-md border transition-colors ${
               ruleType === NotificationRuleType.PRICE_MA_CROSSOVER
@@ -209,7 +223,9 @@ const NotificationRuleForm = ({
       {/* MA Periods */}
       <div className="mb-4">
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Moving Average Periods ({maPeriods.length}/{MAX_MA_PERIODS} selected)
+          {isPriceRule
+            ? 'Moving Average Period'
+            : `Moving Average Periods (${maPeriods.length}/${MAX_MA_PERIODS} selected)`}
         </label>
         <div className="flex flex-wrap gap-2">
           {MA_PERIOD_OPTIONS.map(period => (
@@ -217,23 +233,24 @@ const NotificationRuleForm = ({
               key={period}
               type="button"
               onClick={() => handleMaPeriodToggle(period)}
+              aria-pressed={maPeriods.includes(period)}
               className={`px-3 py-1.5 text-sm rounded-full transition-colors ${
                 maPeriods.includes(period)
                   ? 'bg-indigo-500 text-white'
                   : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
               } ${
-                !maPeriods.includes(period) && maPeriods.length >= MAX_MA_PERIODS
+                !isPriceRule && !maPeriods.includes(period) && maPeriods.length >= MAX_MA_PERIODS
                   ? 'opacity-50 cursor-not-allowed'
                   : ''
               }`}
-              disabled={!maPeriods.includes(period) && maPeriods.length >= MAX_MA_PERIODS}
+              disabled={!isPriceRule && !maPeriods.includes(period) && maPeriods.length >= MAX_MA_PERIODS}
             >
               {period}-day
             </button>
           ))}
         </div>
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          Select 2-4 periods to monitor
+          {isPriceRule ? 'Select the average to compare the price with' : 'Select 2-4 periods to monitor'}
         </p>
       </div>
 

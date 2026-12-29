@@ -6,6 +6,9 @@ import {
   NotificationAuthorizationError,
 } from './notificationService';
 import * as notificationDb from '../db/notificationDynamodb';
+import { getMarketRisk } from './riskService';
+
+vi.mock('./riskService', () => ({ getMarketRisk: vi.fn() }));
 
 // Mock the entire notification database module
 vi.mock('../db/notificationDynamodb', () => ({
@@ -22,6 +25,7 @@ vi.mock('../db/notificationDynamodb', () => ({
   updateNotificationReadStatus: vi.fn(),
   markAllUserNotificationsAsRead: vi.fn(),
   getUnreadNotificationCount: vi.fn(),
+  RISK_EVENT_KINDS: ['varBreach', 'volatilityHigh', 'volatilityEased'],
 }));
 
 describe('NotificationService', () => {
@@ -149,6 +153,84 @@ describe('NotificationService', () => {
       expect(result.ruleType).toBe('PRICE_MA_CROSSOVER');
       expect(result.maPeriods).toEqual([21]);
     });
+
+    it('rejects PRICE_MA_CROSSOVER with more than 1 period, since only one is compared', async () => {
+      const priceInput = { ...validInput, ruleType: 'PRICE_MA_CROSSOVER' as const, maPeriods: [50, 200] };
+
+      await expect(notificationService.createRule(mockUserId, priceInput)).rejects.toThrow(
+        'Price crossover takes exactly 1 MA period'
+      );
+    });
+
+    describe('RISK_EVENT', () => {
+      const riskInput = {
+        coinId: mockCoinId,
+        coinSymbol: mockCoinSymbol,
+        ruleType: 'RISK_EVENT' as const,
+        riskEvents: ['varBreach' as const, 'volatilityHigh' as const],
+        inAppEnabled: true,
+        emailEnabled: true,
+      };
+
+      beforeEach(() => {
+        vi.mocked(getMarketRisk).mockResolvedValue({
+          computedAt: '2026-12-29T01:00:40Z',
+          rows: [{ coinId: 'bitcoin' }],
+          previousComputedAt: null,
+          events: [],
+        } as never);
+        vi.mocked(notificationDb.countUserRulesForCoin).mockResolvedValue(0);
+        vi.mocked(notificationDb.getNotificationRulesByUserAndCoin).mockResolvedValue([mockRule]);
+      });
+
+      it('stores the chosen changes with no periods or direction', async () => {
+        await notificationService.createRule(mockUserId, riskInput);
+
+        expect(notificationDb.createNotificationRule).toHaveBeenCalledWith({
+          ...riskInput,
+          userId: mockUserId,
+          maPeriods: [],
+          crossDirection: 'BOTH',
+        });
+      });
+
+      it('ignores periods sent with a risk change rule', async () => {
+        await notificationService.createRule(mockUserId, { ...riskInput, maPeriods: [7, 21], crossDirection: 'ABOVE' });
+
+        expect(vi.mocked(notificationDb.createNotificationRule).mock.calls[0][0]).toMatchObject({
+          maPeriods: [],
+          crossDirection: 'BOTH',
+        });
+      });
+
+      it('requires at least one known change, each once', async () => {
+        for (const riskEvents of [[], ['trendDown'], ['varBreach', 'varBreach']]) {
+          await expect(
+            notificationService.createRule(mockUserId, { ...riskInput, riskEvents: riskEvents as never })
+          ).rejects.toThrow(NotificationValidationError);
+        }
+        expect(notificationDb.createNotificationRule).not.toHaveBeenCalled();
+      });
+
+      it('allows one per coin, so its changes arrive in one email a night', async () => {
+        vi.mocked(notificationDb.getNotificationRulesByUserAndCoin).mockResolvedValue([
+          mockRule,
+          { ...mockRule, ruleId: 'rule-456', ruleType: 'RISK_EVENT', maPeriods: [], riskEvents: ['varBreach'] },
+        ]);
+
+        await expect(notificationService.createRule(mockUserId, riskInput)).rejects.toThrow(
+          'You already have a risk change alert for this coin'
+        );
+        expect(notificationDb.createNotificationRule).not.toHaveBeenCalled();
+      });
+
+      it('rejects coins the nightly models do not cover', async () => {
+        await expect(
+          notificationService.createRule(mockUserId, { ...riskInput, coinId: 'some-small-coin' })
+        ).rejects.toThrow('Risk change alerts cover only the coins in the nightly models');
+        expect(notificationDb.createNotificationRule).not.toHaveBeenCalled();
+      });
+    });
   });
 
   describe('updateRule', () => {
@@ -189,6 +271,26 @@ describe('NotificationService', () => {
       await expect(
         notificationService.updateRule(mockUserId, mockRuleId, { maPeriods: [] })
       ).rejects.toThrow('At least one MA period is required');
+    });
+
+    it('validates risk changes on a risk change rule and refuses periods on it', async () => {
+      const riskRule = { ...mockRule, ruleType: 'RISK_EVENT' as const, maPeriods: [], riskEvents: ['varBreach' as const] };
+      vi.mocked(notificationDb.getNotificationRule).mockResolvedValue(riskRule);
+
+      await expect(
+        notificationService.updateRule(mockUserId, mockRuleId, { riskEvents: [] })
+      ).rejects.toThrow('Choose at least one risk change');
+      await expect(
+        notificationService.updateRule(mockUserId, mockRuleId, { maPeriods: [7, 21] })
+      ).rejects.toThrow('Risk change alerts have no MA periods');
+    });
+
+    it('refuses risk changes on a crossover rule', async () => {
+      vi.mocked(notificationDb.getNotificationRule).mockResolvedValue(mockRule);
+
+      await expect(
+        notificationService.updateRule(mockUserId, mockRuleId, { riskEvents: ['varBreach'] })
+      ).rejects.toThrow('Only risk change alerts take risk changes');
     });
 
     it('should throw error when update fails', async () => {
@@ -328,6 +430,22 @@ describe('NotificationService', () => {
         emailSent: false,
         triggeredAt: mockCrossover.triggeredAt,
       });
+    });
+  });
+
+  describe('createFromRiskEvents', () => {
+    it('creates a notification carrying the risk changes and no crossover', async () => {
+      const riskEvents = [{ kind: 'volatilityEased' as const, date: '2026-12-28', volatilityPercentile: 0.6 }];
+      vi.mocked(notificationDb.createNotification).mockImplementation(async (input) => ({
+        ...input,
+        notificationId: 'notification-456',
+        createdAt: '2026-12-29T01:05:00Z',
+      }));
+
+      const notification = await notificationService.createFromRiskEvents(mockRule, riskEvents, '2026-12-29T01:05:00Z');
+
+      expect(notification).toMatchObject({ ruleId: mockRuleId, coinSymbol: 'BTC', riskEvents, maPeriods: [] });
+      expect(notification.crossoverType).toBeUndefined();
     });
   });
 

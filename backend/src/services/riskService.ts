@@ -455,17 +455,22 @@ export async function getMarketRisk(): Promise<MarketRisk | null> {
   const cached = marketCache.get<MarketRisk>('market');
   if (cached) return cached;
 
+  const market = await loadMarketRisk();
+  if (market) marketCache.set('market', market);
+  return market;
+}
+
+// Uncached, for the alert checker, which must see a new snapshot as soon as it is written
+export async function loadMarketRisk(): Promise<MarketRisk | null> {
   const [stored, previous] = await getLatestMarketSnapshots(2);
   if (stored?.version !== RISK_SUMMARY_VERSION) return null;
 
   // A version change can redefine the fields, so only a snapshot in the same version is compared
   const comparable = previous?.version === RISK_SUMMARY_VERSION ? previous : null;
-  const market: MarketRisk = {
+  return {
     computedAt: stored.computedAt,
     rows: stored.rows,
     previousComputedAt: comparable?.computedAt ?? null,
     events: marketEvents(stored.rows, comparable?.rows ?? null),
   };
-  marketCache.set('market', market);
-  return market;
 }

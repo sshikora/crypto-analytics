@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getMarketRisk, getRegimeModel, getRiskSummary, marketRiskRow, RegimeModel, RISK_SUMMARY_VERSION, summarizeRisk } from './riskService';
+import { getMarketRisk, getRegimeModel, loadMarketRisk, getRiskSummary, marketRiskRow, RegimeModel, RISK_SUMMARY_VERSION, summarizeRisk } from './riskService';
 import { getLatestMarketSnapshots, getLatestRegimeModel, getLatestRiskSummary } from '../repositories/coinMetricsRepository';
 import { getDailyPrices, StoredPrice } from '../repositories/priceHistoryRepository';
 import { harForecastVariance } from '../models/har';
@@ -437,5 +437,11 @@ describe('getMarketRisk', () => {
     await expect(getMarketRisk()).resolves.toEqual(expected);
     expect(getLatestMarketSnapshots).toHaveBeenCalledTimes(3);
     expect(getLatestMarketSnapshots).toHaveBeenCalledWith(2);
+
+    // The alert checker reads past the cache, so it sees the next night's snapshot as soon as it is written
+    const tomorrow = { ...today, computedAt: '2026-10-27T01:00:00.000Z' };
+    vi.mocked(getLatestMarketSnapshots).mockResolvedValueOnce([tomorrow, today]);
+    await expect(loadMarketRisk()).resolves.toMatchObject({ computedAt: tomorrow.computedAt, events: [] });
+    await expect(getMarketRisk()).resolves.toEqual(expected);
   });
 });
