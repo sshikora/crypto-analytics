@@ -525,6 +525,54 @@ export const typeDefs = `
     updatedAt: String
   }
 
+  # Today's weights applied to each past day's returns: the risk of the portfolio held now
+  type HoldingRisk {
+    coinId: String!
+    quantity: Float!
+    price: Float!
+    value: Float!
+    weight: Float!
+    # Days without a close, where the last one was carried forward
+    filledDays: Int!
+    annualizedVolatility: Float
+    riskShare: Float
+  }
+
+  type HoldingsVolatility {
+    windowDays: Int!
+    annualizedVolatility: Float!
+    diversificationRatio: Float
+    averageCorrelation: Float
+    shrinkage: Float!
+    # In the order of holdings; null for a coin whose price doesn't move
+    correlations: [[Float]!]!
+    betaToBitcoin: Float
+    correlationToBitcoin: Float
+    bitcoinAnnualizedVolatility: Float!
+  }
+
+  type HoldingsValueAtRisk {
+    windowDays: Int!
+    confidence: Float!
+    valueAtRisk: Float!
+    expectedShortfall: Float!
+    valueAtRiskUsd: Float!
+    expectedShortfallUsd: Float!
+    backtest: VarBacktest!
+    bitcoinValueAtRisk: Float!
+    bitcoinValueAtRiskUsd: Float!
+  }
+
+  type HoldingsRisk {
+    asOf: String!
+    value: Float!
+    observations: Int!
+    effectiveHoldings: Float!
+    holdings: [HoldingRisk!]!
+    volatility: HoldingsVolatility
+    valueAtRisk: HoldingsValueAtRisk
+  }
+
   input HoldingInput {
     coinId: String!
     quantity: Float!
@@ -586,6 +634,8 @@ export const typeDefs = `
 
     # Notification Queries
     myHoldings: Holdings!
+    # Null without holdings
+    myHoldingsRisk: HoldingsRisk
     notificationRules(coinId: String): [NotificationRule!]!
     notificationRule(ruleId: String!): NotificationRule
     notifications(limit: Int, unreadOnly: Boolean): [Notification!]!

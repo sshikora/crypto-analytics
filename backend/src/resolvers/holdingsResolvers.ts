@@ -1,5 +1,6 @@
 import { GraphQLError } from 'graphql';
 import type { Holding } from '../db/holdingsDynamodb';
+import { getHoldingsRisk } from '../services/holdingsRiskService';
 import { deleteUserHoldings, getUserHoldings, HoldingsValidationError, saveUserHoldings } from '../services/holdingsService';
 
 type Context = { user: { sub: string } | null };
@@ -15,6 +16,7 @@ function userIdFrom(context: Context): string {
 export const holdingsResolvers = {
   Query: {
     myHoldings: (_: unknown, __: unknown, context: Context) => getUserHoldings(userIdFrom(context)),
+    myHoldingsRisk: (_: unknown, __: unknown, context: Context) => getHoldingsRisk(userIdFrom(context)),
   },
   Mutation: {
     saveHoldings: async (_: unknown, { holdings }: { holdings: Holding[] }, context: Context) => {

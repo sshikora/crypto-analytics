@@ -4,9 +4,17 @@ import { typeDefs } from '../schema/graphql';
 import { holdingsResolvers } from './holdingsResolvers';
 import { getHoldings, putHoldings, deleteHoldings } from '../db/holdingsDynamodb';
 import { getMarketRisk } from '../services/riskService';
+import { getDailyPrices } from '../repositories/priceHistoryRepository';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 vi.mock('../db/holdingsDynamodb');
 vi.mock('../services/riskService', () => ({ getMarketRisk: vi.fn() }));
+vi.mock('../repositories/priceHistoryRepository');
+
+const prices = JSON.parse(
+  readFileSync(join(__dirname, '..', 'test', 'fixtures', 'holdings', 'holdings_daily.json'), 'utf8')
+) as { dates: string[]; timestamps: number[]; holdings: { coinId: string; prices: number[] }[] };
 
 // Only the holdings fields are exercised; the rest of the schema needs its own resolvers. Masking is off because
 // tests load two copies of graphql, so yoga would mask the resolvers' GraphQLErrors; production loads one.
@@ -85,4 +93,37 @@ describe('holdings API', () => {
       spy.mockRestore();
     }
   });
+
+  it("measures the signed-in user's holdings", async () => {
+    const stored = new Map(
+      prices.holdings.map(h => [h.coinId, h.prices.map((price, i) => ({ date: prices.dates[i], timestamp: prices.timestamps[i], price }))])
+    );
+    vi.mocked(getDailyPrices).mockImplementation(async coinId => stored.get(coinId) ?? []);
+    vi.mocked(getHoldings).mockResolvedValue({
+      userId: 'user-risk',
+      holdings: [{ coinId: 'ethereum', quantity: 8 }, { coinId: 'blackrock-usd-institutional-digital-liquidity-fund', quantity: 2000 }],
+      updatedAt: '2027-01-01T18:00:00.000Z',
+    });
+    const query = `{ myHoldingsRisk { asOf value holdings { coinId weight riskShare }
+      volatility { correlations betaToBitcoin } valueAtRisk { valueAtRiskUsd backtest { days passes } } } }`;
+
+    expect((await run(query, null)).errors?.[0].extensions.code).toBe('UNAUTHENTICATED');
+
+    const result = await run(query, { sub: 'user-risk' });
+    expect(result.errors).toBeUndefined();
+    const risk = result.data.myHoldingsRisk;
+    expect(getHoldings).toHaveBeenLastCalledWith('user-risk');
+    expect(risk.asOf).toBe(prices.dates.at(-1));
+    expect(risk.holdings.map((h: { coinId: string }) => h.coinId)).toEqual([
+      'ethereum',
+      'blackrock-usd-institutional-digital-liquidity-fund',
+    ]);
+    expect(risk.volatility.correlations).toEqual([
+      [1, null],
+      [null, null],
+    ]);
+    expect(risk.valueAtRisk.valueAtRiskUsd).toBeGreaterThan(0);
+    expect(risk.valueAtRisk.backtest.days).toBe(183);
+  });
 });
+
