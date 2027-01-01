@@ -1,8 +1,8 @@
 # CryptoQuantLab
 
-Risk analytics for the 100 largest cryptocurrencies: realized and forecast volatility, GARCH with diagnostics, one-day Value at Risk and expected shortfall with out-of-sample backtests, regimes, Monte Carlo scenarios of the next 7 to 90 days, and moving-average crossovers backtested walk-forward with deflated Sharpe ratios and a permutation test, plus portfolio construction that isn't on the site yet. The models are implemented in TypeScript and checked against an independent Python reference built on numpy, scipy, statsmodels, `arch`, scikit-learn and PyPortfolioOpt. The hidden Markov model is fitted in Python by a nightly job and checked against hmmlearn and statsmodels.
+Risk analytics for the 100 largest cryptocurrencies: realized and forecast volatility, GARCH with diagnostics, one-day Value at Risk and expected shortfall with out-of-sample backtests, regimes, Monte Carlo scenarios of the next 7 to 90 days, moving-average crossovers backtested walk-forward with deflated Sharpe ratios and a permutation test, and long-only model portfolios rebuilt every night. Signed-in users get alerts on crossovers and on risk changes, and an AI agent that answers questions from the site's own data. The models are implemented in TypeScript and checked against an independent Python reference built on numpy, scipy, statsmodels, `arch`, scikit-learn and PyPortfolioOpt. The hidden Markov model is fitted in Python by a nightly job and checked against hmmlearn and statsmodels.
 
-**Live:** https://cryptoquantlab.com — open any coin and choose the **Risk**, **Signals** or **Scenario** tab. The [Markets page](https://cryptoquantlab.com/markets) sorts the top 100 by volatility, drawdown and VaR, and shows each coin's regime. The [Methodology page](https://cryptoquantlab.com/methodology) has every model's formulas, assumptions, validation and references, next to today's numbers for Bitcoin. The [Research page](https://cryptoquantlab.com/research) has write-ups of the studies behind them: [whether moving-average crossovers time crypto](https://cryptoquantlab.com/research/moving-average-crossovers), [whether VaR holds up out of sample](https://cryptoquantlab.com/research/value-at-risk-backtest) and [why a minimum-variance portfolio needs a weight cap](https://cryptoquantlab.com/research/minimum-variance-weight-cap).
+**Live:** https://cryptoquantlab.com — open any coin and choose the **Risk**, **Signals** or **Scenario** tab. The home page lists what changed overnight among your coins. The [Markets page](https://cryptoquantlab.com/markets) sorts the top 100 by volatility, drawdown and VaR, and shows each coin's regime. The [Portfolios page](https://cryptoquantlab.com/portfolios) shows four ways to hold the 20 largest coins, and the [Ask page](https://cryptoquantlab.com/ask) takes questions about any of it. The [Methodology page](https://cryptoquantlab.com/methodology) has every model's formulas, assumptions, validation and references, next to today's numbers for Bitcoin. The [Research page](https://cryptoquantlab.com/research) has write-ups of the studies behind them: [whether moving-average crossovers time crypto](https://cryptoquantlab.com/research/moving-average-crossovers), [whether VaR holds up out of sample](https://cryptoquantlab.com/research/value-at-risk-backtest) and [why a minimum-variance portfolio needs a weight cap](https://cryptoquantlab.com/research/minimum-variance-weight-cap).
 
 ## What it computes
 
@@ -22,13 +22,14 @@ All models run on stored daily closes (00:00 UTC) for the last 365 days. Nightly
 | Hidden Markov model | Two Gaussian states on daily log returns, fitted by EM from ten starts in Python. Filtered and smoothed state probabilities, expected durations, and BIC against a single normal | [`hmm.py`](batch/cql_batch/hmm.py) |
 | Probability functions | Log-gamma (Lanczos), incomplete gamma and beta (Lentz continued fractions), normal and Student-t pdf, cdf and quantile, chi-square tail | [`distributions.ts`](backend/src/models/distributions.ts) |
 | Covariance | Sample covariance; Ledoit-Wolf shrinkage towards a scaled identity and towards constant correlation | [`covariance.ts`](backend/src/models/covariance.ts) |
-| Portfolios | Long-only minimum variance and efficient frontier by a primal active-set method; risk parity by Newton's method on Spinu's convex form; risk contributions. Not on the site yet | [`portfolio.ts`](backend/src/models/portfolio.ts) |
+| Portfolios | Long-only minimum variance and efficient frontier by a primal active-set method; risk parity by Newton's method on Spinu's convex form; risk contributions. The Portfolios page shows cap-weighted, minimum variance capped at 20% per coin, risk parity and the highest-Sharpe frontier point, built nightly from 90 days of the 20 largest coins | [`portfolio.ts`](backend/src/models/portfolio.ts) |
 | Signal backtests | Moving-average crossover positions; returns net of a proportional trading cost; walk-forward selection among variants; probabilistic and deflated Sharpe ratios (Bailey and López de Prado), with correlated variants counted as fewer independent trials; round trips; a timing p-value from 200 reruns on shuffled returns. The Signals tab shows 15 crossovers on each coin |  [`signals.ts`](backend/src/models/signals.ts), [`backtest.ts`](backend/src/models/backtest.ts), [`sharpeInference.ts`](backend/src/models/sharpeInference.ts), [`signalService.ts`](backend/src/services/signalService.ts) |
 | Monte Carlo paths | Normal, Student-t and GARCH bootstrap (filtered historical simulation) paths of daily log returns, with optional antithetic pairs. Fan quantiles, horizon VaR and ES, and drawdown probabilities. numpy's SFC64 generator, Box-Muller normals, Marsaglia-Tsang gammas. The Scenario tab simulates 10,000 paths of 90 days from each model, fitted to the last 180 returns with no drift | [`monteCarlo.ts`](backend/src/models/monteCarlo.ts), [`random.ts`](backend/src/models/random.ts), [`scenarioService.ts`](backend/src/services/scenarioService.ts) |
+| Holdings risk | A signed-in user's saved holdings, measured on request with today's weights applied to each past day: 90-day volatility with constant-correlation shrinkage, risk shares, diversification ratio, correlations, beta to Bitcoin, and one-day 95% VaR and ES in dollars by GARCH-filtered historical simulation on 180 days, backtested. Days a thinly traded coin has no price carry its last close forward. In the API; the page isn't built yet | [`holdingsRiskService.ts`](backend/src/services/holdingsRiskService.ts) |
 
 ## How the models are validated
 
-[`validation/`](validation/) is a small Python package with a reference implementation of each model, written from the formulas. A script per model runs the reference on a fixed year of Bitcoin closes, compares it with a standard library, and writes a JSON fixture. It stops instead of writing the fixture if the two disagree. The TypeScript tests then compare against the fixture.
+[`validation/`](validation/) is a small Python package with a reference implementation of each model, written from the formulas. A script per model runs the reference on a fixed year of real closes, mostly Bitcoin's, compares it with a standard library, and writes a JSON fixture. It stops instead of writing the fixture if the two disagree. The TypeScript tests then compare against the fixture.
 
 | Model | Reference checked against | Matches the reference to |
 |---|---|---|
@@ -49,6 +50,7 @@ All models run on stored daily closes (00:00 UTC) for the last 365 days. Nightly
 | Portfolios | scipy SLSQP, then the optimality conditions solved exactly on the assets it holds; closed forms for two assets and uncorrelated assets | weights 1e-10 (minimum variance), 1e-9 (frontier); optimality conditions and equal risk shares 1e-12 |
 | Signal backtests | pandas `rolling().mean()` and the same costed returns computed a second way (1e-12); the numerical example in Bailey and López de Prado (2014) | positions and walk-forward choices identical; returns 1e-15; Sharpe statistics 1e-12 |
 | Monte Carlo | numpy's SFC64; scipy Kolmogorov-Smirnov tests; closed forms for the normal fan and the GARCH variance path | generator bit for bit; whole paths 1e-12 for every model, with and without antithetic pairs |
+| Holdings risk | The covariance and VaR references above, on six coins including a stablecoin and a fund priced at $1 | volatility, risk shares and correlations 1e-12; VaR and ES 1e-5; every backtest exception day identical |
 
 The validation turned up real bugs:
 
@@ -153,7 +155,7 @@ uv sync
 uv run scripts/make_var_fixtures.py      # one script per model; each prints its results
 ```
 
-The fixtures land in `backend/src/test/fixtures/`. The sample data is CoinGecko's daily Bitcoin and Ethereum series, in `validation/data/`, with the per-coin results of the hidden Markov and Monte Carlo cross-sections in `hmm_cross_section.csv` and `monte_carlo_cross_section.csv`, the Monte Carlo exceptions by period in `monte_carlo_periods.csv`, the portfolio comparison's results in `portfolio_backtest_summary.csv` and `portfolio_backtest_periods.csv`, and the crossover backtests' per-coin results and shuffled-price searches in `crossover_backtest_coins.csv` and `crossover_backtest_null.csv`. The hidden Markov model's tests run with `uv run pytest` in `batch/`.
+The fixtures land in `backend/src/test/fixtures/`. The sample data is CoinGecko's daily Bitcoin and Ethereum series, in `validation/data/`, with six coins' closes for the holdings check in `holdings_usd_daily.csv`, with the per-coin results of the hidden Markov and Monte Carlo cross-sections in `hmm_cross_section.csv` and `monte_carlo_cross_section.csv`, the Monte Carlo exceptions by period in `monte_carlo_periods.csv`, the portfolio comparison's results in `portfolio_backtest_summary.csv` and `portfolio_backtest_periods.csv`, and the crossover backtests' per-coin results and shuffled-price searches in `crossover_backtest_coins.csv` and `crossover_backtest_null.csv`. The hidden Markov model's tests run with `uv run pytest` in `batch/`.
 
 ## Architecture
 
@@ -181,36 +183,41 @@ flowchart LR
   WEB --> EDGE --> API
   API --> COG[Cognito]
   API --> SES[SES alert email]
+  API --> CL[Claude API]
 ```
 
 - **Nightly pipeline.**
   - `ingest-prices` stores the midnight close, market cap and volume for the top 100 coins. A coin new to the top 100 gets a year of history in one run.
-  - `compute-metrics` runs every model above for each coin and stores the result, plus one snapshot row of every coin's headline numbers for the Markets table. It also simulates each coin's Monte Carlo scenario and backtests its crossovers, including 200 shuffled reruns for the timing test; together about a second per coin, too slow to run on a request.
+  - `compute-metrics` runs every model above for each coin and stores the result, plus one snapshot row of every coin's headline numbers for the Markets table and the model portfolios. It also simulates each coin's Monte Carlo scenario and backtests its crossovers, including 200 shuffled reruns for the timing test; together about a second per coin, too slow to run on a request.
   - `fit-regimes` fits the hidden Markov model for each coin. It runs from its own Python image, takes its coin list from that snapshot, and gets no secrets.
   - Each job has a missed-run and a failed-run alarm.
 - **API.**
   - `riskSummary(coinId)` reads the stored result, and computes on request only for a coin the job hasn't covered yet. Each stored row carries a version, so a deploy that changes the summary never serves rows in the old shape.
-  - `marketRisk` serves the nightly snapshot and `regimeModel(coinId)` serves the stored fit. Neither computes on request.
-  - Signed-in users set moving-average crossover alerts. A 5-minute check records each trigger with a conditional write, so overlapping tasks during a deploy can't send duplicates, then emails the user's verified Cognito address.
+  - `marketRisk` serves the nightly snapshot, with what changed since the previous night: a loss beyond the one-day 95% VaR, a close across the 200-day average, or volatility moving into or out of the top third. `portfolios` and `regimeModel(coinId)` serve stored results. None computes on request.
+  - Signed-in users set moving-average crossover alerts and risk change alerts. A 5-minute check records each trigger with a conditional write, so overlapping tasks during a deploy can't send duplicates, then emails the user's verified Cognito address. Risk change alerts fire once per nightly snapshot.
+  - `askAgent` runs a Claude agent with eight read-only tools over the same data, 20 questions per user per day, with the spend per hour alarmed. The same tools are an MCP server (`npm run mcp` in `backend/`), and an eval of 53 cases in [`backend/eval/agent`](backend/eval/agent) grades the answers.
+  - `saveHoldings`, `myHoldings` and `myHoldingsRisk` keep each user's coins and quantities in their own row and measure them. Holdings are never logged.
 - **Edge.** The API sits behind CloudFront and AWS WAF, and the load balancer accepts only CloudFront traffic.
 - **Infrastructure as code.**
   - Everything is in OpenTofu under [`infrastructure/terraform`](infrastructure/terraform).
   - GitHub Actions deploys on every merge to `master` through OIDC, with no long-lived AWS keys, one deploy at a time.
   - Infrastructure changes are planned and reviewed before they're applied.
-- **Monitoring.** CloudWatch alarms cover site and API health, 5xx errors, CPU and memory, the alert checker and all three jobs. Each alarm's email says what it means, how urgent it is, and the first commands to run.
+- **Monitoring.** CloudWatch alarms cover site and API health, 5xx errors, CPU and memory, the alert checkers, the agent's hourly spend and all three jobs. Each alarm's email says what it means, how urgent it is, and the first commands to run.
 
 ## Repository layout
 
 ```
 backend/
   src/models/        Pure model functions, one test file each
-  src/services/      Risk summary, CoinGecko client, notifications
-  src/jobs/          Nightly jobs and the 5-minute crossover checker
+  src/services/      Risk summary, portfolios, holdings, CoinGecko client, notifications
+  src/ai/            The agent, its tools, the MCP server and the daily question limit
+  src/jobs/          Nightly jobs and the 5-minute alert checkers
   src/repositories/  DynamoDB access
   src/resolvers/     GraphQL resolvers; schema in src/schema/graphql.ts
   src/test/fixtures/ Fixtures written by validation/
+  eval/agent/        The agent's eval cases, grader and results
 frontend/
-  src/pages/         Dashboard, Markets, Methodology, Research, coin page (Overview, Risk, Signals and Scenario tabs)
+  src/pages/         Dashboard, Markets, Portfolios, Ask, Methodology, Research, About, Help, coin page (Overview, Risk, Signals and Scenario tabs)
   src/research/      Research posts and the study data they chart
   src/components/    MetricCard, ValueAtRiskPanel, GarchPanel, charts
 batch/
@@ -242,7 +249,7 @@ cp .env.example .env
 npm run dev                                   # http://localhost:3000
 ```
 
-Keep the crossover checker off locally if `.env` points at shared tables, or it can send real alerts.
+Keep the alert checkers off locally if `.env` points at shared tables, or they can send real alerts.
 
 Tests run with `npm run test:run` in `backend/` and in `frontend/`, and `uv run pytest` in `batch/`.
 
@@ -256,7 +263,8 @@ Data provided by CoinGecko.
 
 ## Not yet built
 
-- A portfolio page built on the portfolio models, with a maximum weight per coin, which the optimizer doesn't support yet.
+- A page for users' own holdings: entering coins and quantities by hand or from a CSV, and showing their risk. Storage and the risk figures are already in the API.
+- The agent reading a user's holdings.
 
 ## Disclaimer
 

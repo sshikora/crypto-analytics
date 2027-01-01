@@ -31,7 +31,12 @@ export const About = () => {
               <li>Trend and volatility regimes, with a hidden Markov model alongside</li>
               <li>Monte Carlo scenarios from 10,000 simulated price paths</li>
               <li>Trading-signal backtests that test for timing skill against simply holding the coin</li>
+              <li>Four model portfolios of the 20 largest coins, with each coin&apos;s share of the risk</li>
             </ul>
+            <p>
+              Signed-in users can set alerts for moving-average crossovers and for changes the nightly models flag, and
+              ask an AI agent questions that it answers from the site&apos;s own data.
+            </p>
             <p>
               The point is to show what these models say and how far to trust them, not to tell anyone what to buy.
             </p>
