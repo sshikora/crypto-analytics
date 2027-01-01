@@ -124,9 +124,9 @@ export default function Methodology() {
           <div className="space-y-2">
             <h1 className="text-3xl font-bold text-gray-900">Methodology</h1>
             <p className="text-gray-600">
-              How each number on the Risk, Signals and Scenario tabs is estimated, what it assumes, and how it is checked, and the
-              portfolio models being built for a portfolio page. The tabs' models run nightly on stored daily closes, and every
-              model is validated against an independent Python implementation.
+              How each number on the Risk, Signals and Scenario tabs and the Portfolios page is estimated, what it assumes, and
+              how it is checked. The models run nightly on stored daily closes, and every model is validated against an
+              independent Python implementation.
             </p>
             <Disclaimer />
           </div>

@@ -1,12 +1,59 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SEO } from '../components/SEO';
+
+const LINK = 'text-primary-600 hover:text-primary-700 font-medium';
+
+const ICONS = {
+  dashboard:
+    'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z',
+  markets: 'M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12',
+  coin: 'M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z',
+  portfolios: 'M11 3.055A9.001 9.001 0 1020.945 13H11V3.055zM20.488 9H15V3.512A9.025 9.025 0 0120.488 9z',
+  ask: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z',
+  research:
+    'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253',
+  movingAverages:
+    'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+  alerts:
+    'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9',
+  account: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
+  faq: 'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+};
+
+const HelpSection = ({ icon, tint, title, children }: { icon: keyof typeof ICONS; tint: string; title: string; children: ReactNode }) => (
+  <section className="card">
+    <div className="flex items-center gap-3 mb-4">
+      <div className={`flex items-center justify-center w-10 h-10 rounded-lg ${tint}`}>
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={ICONS[icon]} />
+        </svg>
+      </div>
+      <h2 className="text-2xl font-semibold text-gray-800">{title}</h2>
+    </div>
+    {children}
+  </section>
+);
+
+const Item = ({ label, children }: { label: string; children: ReactNode }) => (
+  <li>
+    <span className="font-medium">{label}</span> — {children}
+  </li>
+);
+
+const Question = ({ question, children }: { question: string; children: ReactNode }) => (
+  <div>
+    <h3 className="font-semibold text-gray-800">{question}</h3>
+    <p className="text-gray-700 text-sm mt-1">{children}</p>
+  </div>
+);
 
 export const Help = () => {
   return (
     <>
       <SEO
         title="Help | CryptoQuantLab"
-        description="Learn how to use CryptoQuantLab — dashboard, markets, charts, moving averages, and notification alerts."
+        description="How to use CryptoQuantLab: the dashboard, markets, coin risk tabs, portfolios, the Ask page, research and alerts."
         canonicalUrl="/help"
       />
 
@@ -14,120 +61,140 @@ export const Help = () => {
         <div className="card">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Help &amp; Getting Started</h1>
           <p className="text-gray-600">
-            Everything you need to know to get the most out of Crypto Quant Lab.
+            What each page shows and how to use it. The figures are estimates from past prices, for information only,
+            and not investment advice.
           </p>
         </div>
 
-        {/* Dashboard */}
-        <section className="card">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary-50 text-primary-600">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-              </svg>
-            </div>
-            <h2 className="text-2xl font-semibold text-gray-800">Dashboard</h2>
-          </div>
+        <HelpSection icon="dashboard" tint="bg-primary-50 text-primary-600" title="Dashboard">
           <p className="text-gray-700 mb-4">
-            The <Link to="/" className="text-primary-600 hover:text-primary-700 font-medium">Dashboard</Link> is
-            your personalized home screen showing the cryptocurrencies you care about most.
+            The{' '}
+            <Link to="/" className={LINK}>
+              Dashboard
+            </Link>{' '}
+            is your home screen, showing the coins you care about most.
           </p>
           <ul className="list-disc pl-6 space-y-2 text-gray-700">
-            <li>
-              <span className="font-medium">Add or remove coins</span> — Click the &quot;Edit&quot; button
-              to select which cryptocurrencies appear on your dashboard.
-            </li>
-            <li>
-              <span className="font-medium">Drag &amp; drop to reorder</span> — Press and hold a card,
-              then drag it to rearrange the layout to your preference.
-            </li>
-            <li>
-              <span className="font-medium">Auto-refresh</span> — Prices update automatically every
-              60 seconds so you always see the latest data.
-            </li>
-            <li>
-              <span className="font-medium">Click any card</span> — Opens the detailed view for that
-              cryptocurrency with charts and analytics.
-            </li>
+            <Item label="Customize Coins">Choose which coins appear on your dashboard.</Item>
+            <Item label="Drag and drop to reorder">Press and hold a card, then drag it to a new position.</Item>
+            <Item label="Unusual today">
+              Lists your dashboard coins that changed in the last nightly run: a loss beyond the coin&apos;s one-day 95%
+              VaR, a close on the other side of its 200-day average, or volatility moving into or out of the top third
+              of its past year. Each links to the coin&apos;s Risk tab.
+            </Item>
+            <Item label="Auto-refresh">Prices update every 60 seconds.</Item>
           </ul>
           <p className="text-sm text-gray-500 mt-3">
-            Your dashboard layout and coin selections are saved to your account when signed in.
+            Your coin selection and layout are saved to your account when you&apos;re signed in.
           </p>
-        </section>
+        </HelpSection>
 
-        {/* Markets */}
-        <section className="card">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-green-50 text-green-600">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
-              </svg>
-            </div>
-            <h2 className="text-2xl font-semibold text-gray-800">Markets</h2>
-          </div>
+        <HelpSection icon="markets" tint="bg-green-50 text-green-600" title="Markets">
           <p className="text-gray-700 mb-4">
-            The <Link to="/markets" className="text-primary-600 hover:text-primary-700 font-medium">Markets</Link> page
-            displays a sortable table of the top 50 cryptocurrencies by market capitalization.
+            The{' '}
+            <Link to="/markets" className={LINK}>
+              Markets
+            </Link>{' '}
+            page lists the 100 largest coins by market capitalization.
           </p>
           <ul className="list-disc pl-6 space-y-2 text-gray-700">
-            <li>
-              <span className="font-medium">Rank, price, 24h change, market cap &amp; volume</span> —
-              Key metrics at a glance for every listed coin.
-            </li>
-            <li>
-              <span className="font-medium">Click any row</span> — Navigate to the detailed analytics
-              page for that coin.
-            </li>
+            <Item label="Price, 24h change, market cap and volume">Live from CoinGecko.</Item>
+            <Item label="Risk columns">
+              30-day volatility, drawdown from the one-year high, one-day 95% Value at Risk, and the trend and
+              volatility regime, from the nightly models.
+            </Item>
+            <Item label="Sort and open">Sort by any column of numbers, and click a row to open that coin&apos;s page.</Item>
           </ul>
-        </section>
+        </HelpSection>
 
-        {/* Coin Detail & Charts */}
-        <section className="card">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-blue-50 text-blue-600">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
-              </svg>
-            </div>
-            <h2 className="text-2xl font-semibold text-gray-800">Coin Detail &amp; Charts</h2>
-          </div>
+        <HelpSection icon="coin" tint="bg-blue-50 text-blue-600" title="Coin pages">
+          <p className="text-gray-700 mb-4">Every coin has a page with four tabs.</p>
+          <ul className="list-disc pl-6 space-y-2 text-gray-700">
+            <Item label="Overview">
+              The price chart, moving averages, market statistics and supply. The time range buttons switch between
+              24H, 7D, 1M, 1Y and All. Signed-in users set alerts for the coin here.
+            </Item>
+            <Item label="Risk">
+              Realized and forecast volatility, GARCH(1,1) with its diagnostics, one-day Value at Risk and expected
+              shortfall by four methods with backtests, drawdowns, beta to Bitcoin, and the coin&apos;s regime.
+            </Item>
+            <Item label="Signals">
+              Moving-average crossovers backtested walk-forward after trading costs, compared with simply holding the
+              coin, with a test of whether the timing helped.
+            </Item>
+            <Item label="Scenario">
+              10,000 simulated price paths for the next 7 to 90 days from three models, with the range of outcomes,
+              VaR over the horizon and the chance of a drawdown.
+            </Item>
+          </ul>
+          <p className="text-sm text-gray-500 mt-3">
+            The{' '}
+            <Link to="/methodology" className="text-primary-600 hover:text-primary-700">
+              Methodology
+            </Link>{' '}
+            page explains every figure on these tabs.
+          </p>
+        </HelpSection>
+
+        <HelpSection icon="portfolios" tint="bg-teal-50 text-teal-600" title="Portfolios">
           <p className="text-gray-700 mb-4">
-            Every cryptocurrency has a dedicated detail page with interactive charts and key statistics.
+            The{' '}
+            <Link to="/portfolios" className={LINK}>
+              Portfolios
+            </Link>{' '}
+            page shows four ways to hold the 20 largest coins, rebuilt every night from the last 90 days of returns:
+            by market cap, minimum variance with each coin capped at 20%, risk parity, and the highest Sharpe ratio on
+            the efficient frontier.
           </p>
           <ul className="list-disc pl-6 space-y-2 text-gray-700">
-            <li>
-              <span className="font-medium">Price chart</span> — Historical price data displayed in an
-              interactive line chart.
-            </li>
-            <li>
-              <span className="font-medium">Moving average chart</span> — Visualize moving average
-              overlays (e.g., 7-day, 21-day, 50-day, 100-day, 200-day) alongside the price to identify
-              trends and potential crossover points.
-            </li>
-            <li>
-              <span className="font-medium">Time range selector</span> — Switch between Day, Week,
-              Month, 3 Months, Year, and All time ranges.
-            </li>
-            <li>
-              <span className="font-medium">Stat cards</span> — View current price, market cap,
-              volume, and other key metrics.
-            </li>
+            <Item label="Holdings and risk shares">
+              What each portfolio holds and how much of its risk each coin carries, which can differ a lot from its
+              weight.
+            </Item>
+            <Item label="Forecast volatility">Each portfolio&apos;s expected annualized volatility.</Item>
           </ul>
-        </section>
+          <p className="text-sm text-gray-500 mt-3">
+            These are model portfolios to compare approaches, not recommendations.
+          </p>
+        </HelpSection>
 
-        {/* Moving Averages */}
-        <section className="card">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-purple-50 text-purple-600">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-              </svg>
-            </div>
-            <h2 className="text-2xl font-semibold text-gray-800">Understanding Moving Averages</h2>
-          </div>
+        <HelpSection icon="ask" tint="bg-orange-50 text-orange-600" title="Ask">
           <p className="text-gray-700 mb-4">
-            A moving average (MA) smooths out price data over a given period to help identify the
-            direction of a trend.
+            On the{' '}
+            <Link to="/ask" className={LINK}>
+              Ask
+            </Link>{' '}
+            page you can ask about a coin&apos;s volatility, Value at Risk, drawdowns, regime or scenarios, or about the
+            model portfolios. An AI agent answers from CryptoQuantLab&apos;s own data and lists what it looked up.
+          </p>
+          <ul className="list-disc pl-6 space-y-2 text-gray-700">
+            <Item label="Sign in required">Each account can ask 20 questions a day.</Item>
+            <Item label="No advice">It explains the figures and doesn&apos;t say what to buy or sell.</Item>
+          </ul>
+        </HelpSection>
+
+        <HelpSection icon="research" tint="bg-pink-50 text-pink-600" title="Methodology and Research">
+          <ul className="list-disc pl-6 space-y-2 text-gray-700">
+            <Item label="Methodology">
+              <Link to="/methodology" className="text-primary-600 hover:text-primary-700">
+                Each model&apos;s
+              </Link>{' '}
+              formulas, assumptions and references, how it is checked against an independent Python implementation, and
+              today&apos;s numbers for Bitcoin.
+            </Item>
+            <Item label="Research">
+              <Link to="/research" className="text-primary-600 hover:text-primary-700">
+                Studies
+              </Link>{' '}
+              of what holds up out of sample: whether moving-average crossovers time the market, whether VaR passes its
+              backtests, and why a minimum-variance portfolio needs a weight cap.
+            </Item>
+          </ul>
+        </HelpSection>
+
+        <HelpSection icon="movingAverages" tint="bg-purple-50 text-purple-600" title="Understanding Moving Averages">
+          <p className="text-gray-700 mb-4">
+            A moving average (MA) smooths out price data over a given period to help identify the direction of a trend.
           </p>
           <div className="bg-gray-50 rounded-lg p-4 mb-4">
             <h3 className="font-semibold text-gray-800 mb-2">Common Periods</h3>
@@ -143,167 +210,118 @@ export const Help = () => {
             <h3 className="font-semibold text-gray-800 mb-2">Crossover Signals</h3>
             <ul className="list-disc pl-6 space-y-2 text-sm text-gray-700">
               <li>
-                <span className="font-medium text-green-600">Bullish crossover</span> — A shorter MA
-                crosses above a longer MA, suggesting upward momentum.
+                <span className="font-medium text-green-600">Bullish crossover</span> — A shorter MA crosses above a
+                longer MA.
               </li>
               <li>
-                <span className="font-medium text-red-600">Bearish crossover</span> — A shorter MA
-                crosses below a longer MA, suggesting downward momentum.
+                <span className="font-medium text-red-600">Bearish crossover</span> — A shorter MA crosses below a
+                longer MA.
               </li>
               <li>
-                <span className="font-medium">Price above/below MA</span> — When the current price
-                crosses above or below a moving average, it can signal a potential change in trend direction.
+                <span className="font-medium">Price above/below MA</span> — The price crosses above or below a single
+                moving average.
               </li>
             </ul>
+            <p className="text-sm text-gray-600 mt-3">
+              Each coin&apos;s Signals tab tests whether these crossovers would actually have beaten holding it. On most
+              coins they haven&apos;t, as the{' '}
+              <Link to="/research/moving-average-crossovers" className="text-primary-600 hover:text-primary-700">
+                crossover study
+              </Link>{' '}
+              explains.
+            </p>
           </div>
-        </section>
+        </HelpSection>
 
-        {/* Notifications */}
-        <section className="card">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-yellow-50 text-yellow-600">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-              </svg>
-            </div>
-            <h2 className="text-2xl font-semibold text-gray-800">Notification Alerts</h2>
-          </div>
+        <HelpSection icon="alerts" tint="bg-yellow-50 text-yellow-600" title="Alerts">
           <p className="text-gray-700 mb-4">
-            Set up custom alerts to be notified when moving average crossovers occur. Requires a free account.
+            Signed-in users can be alerted about a coin in the app, by email, or both.
           </p>
 
-          <h3 className="font-semibold text-gray-800 mb-2">Creating a Notification Rule</h3>
+          <h3 className="font-semibold text-gray-800 mb-2">Setting up an alert</h3>
           <ol className="list-decimal pl-6 space-y-2 text-gray-700 mb-4">
-            <li>Navigate to any coin&apos;s detail page.</li>
-            <li>Scroll down to the <span className="font-medium">Notification Rules</span> section.</li>
-            <li>Click <span className="font-medium">&quot;Create Rule&quot;</span>.</li>
-            <li>Choose the <span className="font-medium">rule type</span> — MA crossover (two MAs crossing) or
-              price vs. MA (price crossing a single MA).</li>
-            <li>Select the <span className="font-medium">MA periods</span> you want to monitor.</li>
-            <li>Pick a <span className="font-medium">crossover direction</span> — bullish, bearish, or both.</li>
-            <li>Choose your <span className="font-medium">delivery method</span> — in-app notification,
-              email, or both.</li>
+            <li>Open a coin&apos;s page and stay on the Overview tab.</li>
+            <li>
+              In the <span className="font-medium">Alerts</span> section, click{' '}
+              <span className="font-medium">Add Alert</span>.
+            </li>
+            <li>
+              Choose the type:
+              <ul className="list-disc pl-6 mt-1 space-y-1">
+                <Item label="MA Crossover">two moving averages crossing, bullish, bearish or both.</Item>
+                <Item label="Price vs MA">the price crossing one moving average, such as the 200-day.</Item>
+                <Item label="Risk changes">
+                  the nightly risk models flagging a loss beyond the one-day 95% VaR, or volatility moving into or out
+                  of the top third of the past year. Choose which changes to report. These cover the coins in the
+                  nightly models, with one risk alert per coin.
+                </Item>
+              </ul>
+            </li>
+            <li>Choose in-app notification, email notification, or both.</li>
           </ol>
 
-          <h3 className="font-semibold text-gray-800 mb-2">Viewing Notifications</h3>
-          <ul className="list-disc pl-6 space-y-2 text-gray-700 mb-4">
-            <li>
-              <span className="font-medium">Bell icon</span> — Click the bell icon in the top
-              navigation bar to open the notification center and see all recent alerts.
-            </li>
-            <li>
-              <span className="font-medium">Toast alerts</span> — Real-time pop-up notifications
-              appear in the corner of the screen when a crossover is detected.
-            </li>
-            <li>
-              <span className="font-medium">Unread badge</span> — The bell icon displays a count of
-              your unread notifications.
-            </li>
-          </ul>
-
-          <h3 className="font-semibold text-gray-800 mb-2">Managing Rules</h3>
+          <h3 className="font-semibold text-gray-800 mb-2">Viewing and managing alerts</h3>
           <ul className="list-disc pl-6 space-y-2 text-gray-700">
-            <li>View and manage all your rules on each coin&apos;s detail page.</li>
-            <li>Toggle rules on or off without deleting them.</li>
-            <li>Delete rules you no longer need.</li>
-            <li>Each rule alerts at most once every 24 hours. Emails go to the verified address you sign in with.</li>
+            <Item label="Bell icon">
+              Opens the notification center with your recent alerts; its badge counts the unread ones.
+            </Item>
+            <Item label="Pop-ups">New alerts also appear briefly in the corner of the screen.</Item>
+            <Item label="On each coin's page">Turn alerts on or off, or delete them.</Item>
+            <Item label="Email">
+              Each alert emails at most once a day, to the verified address you sign in with.
+            </Item>
           </ul>
-        </section>
+        </HelpSection>
 
-        {/* Account */}
-        <section className="card">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-            </div>
-            <h2 className="text-2xl font-semibold text-gray-800">Account &amp; Preferences</h2>
-          </div>
+        <HelpSection icon="account" tint="bg-indigo-50 text-indigo-600" title="Account & Preferences">
           <ul className="list-disc pl-6 space-y-2 text-gray-700">
-            <li>
-              <span className="font-medium">Sign up</span> — Create a free account
-              with your email to unlock notifications, saved preferences, and a personalized dashboard.
-            </li>
-            <li>
-              <span className="font-medium">Sign in</span> — Access your account from any device.
-            </li>
-            <li>
-              <span className="font-medium">Forgot password</span> — Reset your password via email
-              verification code from the sign-in page.
-            </li>
-            <li>
-              <span className="font-medium">Color mode</span> — Choose between default, colorblind, or
-              grayscale chart color schemes.
-            </li>
-            <li>
-              <span className="font-medium">MA period preferences</span> — Select which moving average
-              periods are shown by default on charts.
-            </li>
+            <Item label="Sign up">
+              A free account with your email unlocks alerts, the Ask page and a dashboard saved to your account.
+            </Item>
+            <Item label="Forgot password">Reset it with a code emailed to you, from the sign-in page.</Item>
+            <Item label="Chart preferences">
+              On the moving average chart, choose the default, colorblind or grayscale colors and which moving averages
+              show by default.
+            </Item>
           </ul>
-        </section>
+        </HelpSection>
 
-        {/* FAQ */}
-        <section className="card">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-gray-100 text-gray-600">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-            <h2 className="text-2xl font-semibold text-gray-800">Frequently Asked Questions</h2>
-          </div>
-
+        <HelpSection icon="faq" tint="bg-gray-100 text-gray-600" title="Frequently Asked Questions">
           <div className="space-y-4">
-            <div>
-              <h3 className="font-semibold text-gray-800">Where does the data come from?</h3>
-              <p className="text-gray-700 text-sm mt-1">
-                All market data is powered by{' '}
-                <a href="https://www.coingecko.com" target="_blank" rel="noreferrer" className="text-primary-600 hover:text-primary-700">
-                  CoinGecko
-                </a>
-                . Prices on the dashboard and coin pages come live from its API, and the risk figures, research and
-                portfolios are computed from its daily closing prices.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold text-gray-800">How often is data updated?</h3>
-              <p className="text-gray-700 text-sm mt-1">
-                Dashboard prices refresh every 60 seconds. Crossover detection runs every 5 minutes.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold text-gray-800">Do I need an account to use the app?</h3>
-              <p className="text-gray-700 text-sm mt-1">
-                No — you can browse the dashboard, markets, and coin detail pages without an
-                account. An account is required for notification alerts and saved preferences.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold text-gray-800">How many notification rules can I create?</h3>
-              <p className="text-gray-700 text-sm mt-1">
-                You can create multiple rules per coin to monitor different crossover scenarios.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold text-gray-800">Is the app free?</h3>
-              <p className="text-gray-700 text-sm mt-1">
-                Yes, Crypto Quant Lab is completely free to use.
-              </p>
-            </div>
+            <Question question="Where does the data come from?">
+              All market data is powered by{' '}
+              <a href="https://www.coingecko.com" target="_blank" rel="noreferrer" className="text-primary-600 hover:text-primary-700">
+                CoinGecko
+              </a>
+              . Prices on the dashboard and coin pages come live from its API, and the risk figures, research and
+              portfolios are computed from its daily closing prices.
+            </Question>
+            <Question question="How often is data updated?">
+              Dashboard prices refresh every 60 seconds. The risk models, scenarios, signals and portfolios are
+              recomputed every night from the latest daily closes, starting at 01:00 UTC. Alerts are checked
+              every 5 minutes.
+            </Question>
+            <Question question="Do I need an account?">
+              No. Everything except alerts, the Ask page and a saved dashboard works without one.
+            </Question>
+            <Question question="How many alerts can I set?">
+              Several moving-average alerts per coin, and one risk change alert per coin, which can report any of the
+              changes.
+            </Question>
+            <Question question="Is it investment advice?">
+              No. The figures describe past prices and what the models estimate from them, and the models can be wrong.
+            </Question>
+            <Question question="Is it free?">Yes, CryptoQuantLab is free to use.</Question>
           </div>
-        </section>
+        </HelpSection>
 
-        {/* Contact */}
         <section className="card">
           <p className="text-gray-700">
             Still have questions? Reach out to us at{' '}
-            <a
-              href="mailto:support@cryptoquantlab.com"
-              className="text-primary-600 hover:text-primary-700 font-medium"
-            >
+            <a href="mailto:support@cryptoquantlab.com" className={LINK}>
               support@cryptoquantlab.com
-            </a>.
+            </a>
+            .
           </p>
         </section>
       </div>
