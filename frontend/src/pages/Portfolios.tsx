@@ -143,7 +143,7 @@ export const Portfolios: React.FC = () => {
       />
       <div className="space-y-8">
         <div className="max-w-3xl space-y-3">
-          <h1 className="text-3xl font-bold text-gray-900">Portfolios</h1>
+          <h1 className="text-3xl font-bold text-gray-900">Model portfolios</h1>
           <p className="text-gray-600">
             Four ways to hold the {snapshot?.coins.length ?? 20} largest coins, rebuilt every night from the last 90 days of
             returns. Each shows what it holds, how much of the risk each coin carries, and its forecast volatility.
@@ -154,6 +154,9 @@ export const Portfolios: React.FC = () => {
             </Link>
             <Link to="/methodology#portfolios" className={LINK}>
               How they are built →
+            </Link>
+            <Link to="/portfolio" className={LINK}>
+              Measure your own holdings →
             </Link>
           </div>
         </div>

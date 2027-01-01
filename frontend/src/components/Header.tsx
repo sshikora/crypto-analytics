@@ -6,7 +6,8 @@ import NotificationBell from './NotificationBell';
 const NAV_LINKS = [
   { to: '/', label: 'Dashboard' },
   { to: '/markets', label: 'Markets' },
-  { to: '/portfolios', label: 'Portfolios' },
+  { to: '/portfolio', label: 'My portfolio' },
+  { to: '/portfolios', label: 'Model portfolios' },
   { to: '/ask', label: 'Ask' },
   { to: '/about', label: 'About' },
   { to: '/methodology', label: 'Methodology' },
@@ -21,7 +22,7 @@ export const Header = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
 
-  // The full row of links needs about 1,000px, so phones and tablets get a menu button instead.
+  // The full row of links needs about 1,200px, so phones, tablets and small laptops get a menu button instead.
   // A page change from anywhere, including the back button, closes it.
   useEffect(() => {
     setMenuOpen(false);
@@ -77,7 +78,7 @@ export const Header = () => {
             <div className="text-2xl font-bold text-primary-600 truncate">Crypto Quant Lab</div>
           </Link>
 
-          <div className="hidden lg:flex items-center space-x-6">
+          <div className="hidden xl:flex items-center space-x-6">
             <nav aria-label="Main" className="flex space-x-6">
               {NAV_LINKS.map(link => (
                 <Link key={link.to} to={link.to} className={LINK_CLASS}>
@@ -91,7 +92,7 @@ export const Header = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex items-center gap-2 xl:hidden">
             {isAuthenticated && <NotificationBell />}
             <button
               type="button"
@@ -113,7 +114,7 @@ export const Header = () => {
         </div>
 
         {menuOpen && (
-          <div id="mobile-menu" className="lg:hidden border-t border-gray-200 py-3 space-y-3">
+          <div id="mobile-menu" className="xl:hidden border-t border-gray-200 py-3 space-y-3">
             <nav aria-label="Main" className="flex flex-col">
               {NAV_LINKS.map(link => (
                 <Link key={link.to} to={link.to} onClick={() => setMenuOpen(false)} className={`py-2 ${LINK_CLASS}`}>

@@ -53,7 +53,7 @@ export const Help = () => {
     <>
       <SEO
         title="Help | CryptoQuantLab"
-        description="How to use CryptoQuantLab: the dashboard, markets, coin risk tabs, portfolios, the Ask page, research and alerts."
+        description="How to use CryptoQuantLab: the dashboard, markets, coin risk tabs, your own portfolio's risk, model portfolios, the Ask page, research and alerts."
         canonicalUrl="/help"
       />
 
@@ -136,11 +136,39 @@ export const Help = () => {
           </p>
         </HelpSection>
 
-        <HelpSection icon="portfolios" tint="bg-teal-50 text-teal-600" title="Portfolios">
+        <HelpSection icon="portfolios" tint="bg-cyan-50 text-cyan-600" title="My portfolio">
+          <p className="text-gray-700 mb-4">
+            On{' '}
+            <Link to="/portfolio" className={LINK}>
+              My portfolio
+            </Link>{' '}
+            signed-in users enter what they hold and see its risk, measured with the same models as the coin pages.
+          </p>
+          <ul className="list-disc pl-6 space-y-2 text-gray-700">
+            <Item label="Enter your coins">
+              Add up to 30 of the coins the nightly models cover, with the quantity of each, then press Save. Or choose
+              Import from CSV and paste or upload one line per coin, such as <code>BTC,0.5</code>; you see how each line
+              was read before anything changes.
+            </Item>
+            <Item label="Value and Value at Risk">
+              The value at the last daily close, and the one-day 95% VaR and expected shortfall in dollars, beside the
+              same amount held in Bitcoin.
+            </Item>
+            <Item label="Where the risk comes from">
+              Each coin&apos;s weight against its share of the risk, how your coins move together, and whether the VaR
+              has held up over the past months.
+            </Item>
+            <Item label="Private">
+              Your holdings are visible only to you, and Delete my holdings removes them.
+            </Item>
+          </ul>
+        </HelpSection>
+
+        <HelpSection icon="portfolios" tint="bg-teal-50 text-teal-600" title="Model portfolios">
           <p className="text-gray-700 mb-4">
             The{' '}
             <Link to="/portfolios" className={LINK}>
-              Portfolios
+              Model portfolios
             </Link>{' '}
             page shows four ways to hold the 20 largest coins, rebuilt every night from the last 90 days of returns:
             by market cap, minimum variance with each coin capped at 20%, risk parity, and the highest Sharpe ratio on
@@ -276,7 +304,8 @@ export const Help = () => {
         <HelpSection icon="account" tint="bg-indigo-50 text-indigo-600" title="Account & Preferences">
           <ul className="list-disc pl-6 space-y-2 text-gray-700">
             <Item label="Sign up">
-              A free account with your email unlocks alerts, the Ask page and a dashboard saved to your account.
+              A free account with your email unlocks alerts, My portfolio, the Ask page and a dashboard saved to your
+              account.
             </Item>
             <Item label="Forgot password">Reset it with a code emailed to you, from the sign-in page.</Item>
             <Item label="Chart preferences">
@@ -302,7 +331,7 @@ export const Help = () => {
               every 5 minutes.
             </Question>
             <Question question="Do I need an account?">
-              No. Everything except alerts, the Ask page and a saved dashboard works without one.
+              No. Everything except alerts, My portfolio, the Ask page and a saved dashboard works without one.
             </Question>
             <Question question="How many alerts can I set?">
               Several moving-average alerts per coin, and one risk change alert per coin, which can report any of the
