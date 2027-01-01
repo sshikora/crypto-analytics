@@ -53,3 +53,9 @@ variable "deploy_runs_url" {
   description = "Page listing deploy workflow runs, linked from alarm emails"
   type        = string
 }
+
+variable "assistant_hourly_cost_usd" {
+  description = "Ask page Anthropic API spend in one hour that raises an alarm"
+  type        = number
+  default     = 1
+}

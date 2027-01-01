@@ -138,7 +138,7 @@ resource "aws_cloudwatch_metric_alarm" "ecs_utilization" {
 resource "aws_cloudwatch_log_metric_filter" "cron_errors" {
   name           = "${local.prefix}-cron-errors"
   log_group_name = var.log_group_name
-  pattern        = "?\"Crossover checker failed\" ?AccessDeniedException"
+  pattern        = "?\"Crossover checker failed\" ?\"Risk event checker failed\" ?\"RiskEventChecker] Error\" ?AccessDeniedException"
 
   metric_transformation {
     name          = "CronErrors"
@@ -162,12 +162,50 @@ resource "aws_cloudwatch_metric_alarm" "cron_errors" {
   alarm_actions = [aws_sns_topic.alerts.arn]
 
   alarm_description = chomp(<<-EOT
-    What it means: the backend's 5-minute notification check logged "Crossover checker failed", or a backend call to AWS was denied (AccessDeniedException). Notification rules aren't being evaluated, so users miss alerts until it's fixed.
+    What it means: the backend's 5-minute notification check logged "Crossover checker failed" or a risk change check error, or a backend call to AWS was denied (AccessDeniedException). Notification rules aren't being evaluated, so users miss alerts until it's fixed.
     Urgency: look today.
     What to do:
-    1. Show the errors: ${local.tail_logs} --since 1h --filter-pattern '?"Crossover checker failed" ?AccessDeniedException'
+    1. Show the errors: ${local.tail_logs} --since 1h --filter-pattern '?"Crossover checker failed" ?"Risk event checker failed" ?"RiskEventChecker] Error" ?AccessDeniedException'
     2. AccessDeniedException names the missing IAM action, usually after an infrastructure change; grant it to the backend task role in the backend_service module.
     3. Anything else is a code or DynamoDB error; the log line includes it.
+    EOT
+  )
+}
+
+# Each Ask page answer logs its Anthropic API cost as JSON (event agent_answer, costUsd)
+resource "aws_cloudwatch_log_metric_filter" "assistant_cost" {
+  name           = "${local.prefix}-assistant-cost"
+  log_group_name = var.log_group_name
+  pattern        = "{ $.event = \"agent_answer\" }"
+
+  metric_transformation {
+    name          = "AssistantCostUsd"
+    namespace     = "${var.project_name}/${var.environment}"
+    value         = "$.costUsd"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "assistant_cost" {
+  alarm_name          = "${local.prefix}-assistant-cost-high"
+  namespace           = "${var.project_name}/${var.environment}"
+  metric_name         = aws_cloudwatch_log_metric_filter.assistant_cost.metric_transformation[0].name
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = var.assistant_hourly_cost_usd
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [aws_sns_topic.alerts.arn]
+
+  alarm_description = chomp(<<-EOT
+    What it means: Ask page answers cost more than ${format("$%v", var.assistant_hourly_cost_usd)} of Anthropic API usage within an hour. An answer costs about 2 cents and each user is limited to 20 questions a day, so this is more than any one user can spend in a day.
+    Urgency: act now if it repeats; look today if it fired once.
+    What to do:
+    1. See the answers and their cost: ${local.tail_logs} --since 2h --filter-pattern '{ $.event = "agent_answer" }'
+    2. Many new accounts asking at once suggests automated sign-ups. To stop spending immediately, disable the key in the CryptoQuantLab workspace of the Claude Console; the Ask page then shows an error until a new key is set as the GitHub secret CQL_ANTHROPIC_API_KEY and deployed.
+    3. The workspace's spend limit in the Claude Console is the hard cap; this alarm is the early warning.
     EOT
   )
 }
