@@ -514,6 +514,22 @@ export const typeDefs = `
     isActive: Boolean
   }
 
+  # A signed-in user's portfolio: coins from the nightly risk models and how many of each they hold
+  type Holding {
+    coinId: String!
+    quantity: Float!
+  }
+
+  type Holdings {
+    holdings: [Holding!]!
+    updatedAt: String
+  }
+
+  input HoldingInput {
+    coinId: String!
+    quantity: Float!
+  }
+
   type UserPreferences {
     userId: String!
     colorMode: String!
@@ -569,6 +585,7 @@ export const typeDefs = `
     userPreferences(userId: String!): UserPreferences
 
     # Notification Queries
+    myHoldings: Holdings!
     notificationRules(coinId: String): [NotificationRule!]!
     notificationRule(ruleId: String!): NotificationRule
     notifications(limit: Int, unreadOnly: Boolean): [Notification!]!
@@ -582,6 +599,9 @@ export const typeDefs = `
     saveUserPreferences(input: UserPreferencesInput!): UserPreferences!
 
     # Notification Mutations
+    # Replaces the whole list; an empty list deletes the holdings
+    saveHoldings(holdings: [HoldingInput!]!): Holdings!
+    deleteHoldings: Boolean!
     createNotificationRule(input: CreateNotificationRuleInput!): NotificationRule!
     updateNotificationRule(ruleId: String!, input: UpdateNotificationRuleInput!): NotificationRule!
     deleteNotificationRule(ruleId: String!): Boolean!
