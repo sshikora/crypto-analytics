@@ -13,6 +13,7 @@ import { resolvers as cryptoResolvers } from './resolvers/cryptoResolvers';
 import { userPreferencesResolvers } from './resolvers/userPreferencesResolvers';
 import { notificationResolvers } from './resolvers/notificationResolvers';
 import { agentResolvers } from './resolvers/agentResolvers';
+import { holdingsResolvers } from './resolvers/holdingsResolvers';
 import { apiRateLimiter } from './middleware/rateLimiter';
 import { optionalJwtAuth, AuthenticatedRequest } from './middleware/jwtAuth';
 import { runCrossoverChecker } from './jobs/crossoverChecker';
@@ -43,12 +44,14 @@ const resolvers = {
     ...userPreferencesResolvers.Query,
     ...notificationResolvers.Query,
     ...agentResolvers.Query,
+    ...holdingsResolvers.Query,
   },
   Mutation: {
     ...cryptoResolvers.Mutation,
     ...userPreferencesResolvers.Mutation,
     ...notificationResolvers.Mutation,
     ...agentResolvers.Mutation,
+    ...holdingsResolvers.Mutation,
   },
 };
 

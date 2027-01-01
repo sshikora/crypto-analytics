@@ -58,8 +58,8 @@ resource "aws_cognito_user_pool" "main" {
   # Since cryptoquantlab.com is verified in SES, we can send from any email under this domain
   email_configuration {
     email_sending_account  = "DEVELOPER"
-    source_arn            = aws_ses_domain_identity.main.arn
-    from_email_address    = "Crypto Quant Lab <noreply@${var.domain_name}>"
+    source_arn             = aws_ses_domain_identity.main.arn
+    from_email_address     = "Crypto Quant Lab <noreply@${var.domain_name}>"
     reply_to_email_address = "support@${var.domain_name}"
   }
 
@@ -142,12 +142,12 @@ resource "aws_cognito_user_pool_client" "web" {
   user_pool_id = aws_cognito_user_pool.main.id
 
   # Client settings
-  generate_secret                      = false
-  refresh_token_validity               = 30
-  access_token_validity                = 1
-  id_token_validity                    = 1
-  enable_token_revocation              = true
-  prevent_user_existence_errors        = "ENABLED"
+  generate_secret                               = false
+  refresh_token_validity                        = 30
+  access_token_validity                         = 1
+  id_token_validity                             = 1
+  enable_token_revocation                       = true
+  prevent_user_existence_errors                 = "ENABLED"
   enable_propagate_additional_user_context_data = false
 
   token_validity_units {
@@ -198,9 +198,9 @@ resource "aws_cognito_user_pool_domain" "main" {
 
 # DynamoDB table for user preferences
 resource "aws_dynamodb_table" "user_preferences" {
-  name           = "${var.project_name}-${var.environment}-user-preferences"
-  billing_mode   = "PAY_PER_REQUEST"
-  hash_key       = "userId"
+  name         = "${var.project_name}-${var.environment}-user-preferences"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "userId"
 
   attribute {
     name = "userId"
@@ -216,9 +216,9 @@ resource "aws_dynamodb_table" "user_preferences" {
 
 # DynamoDB table for notification rules
 resource "aws_dynamodb_table" "notification_rules" {
-  name           = "${var.project_name}-${var.environment}-notification-rules"
-  billing_mode   = "PAY_PER_REQUEST"
-  hash_key       = "ruleId"
+  name         = "${var.project_name}-${var.environment}-notification-rules"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "ruleId"
 
   attribute {
     name = "ruleId"
@@ -246,9 +246,9 @@ resource "aws_dynamodb_table" "notification_rules" {
 
 # DynamoDB table for notifications
 resource "aws_dynamodb_table" "notifications" {
-  name           = "${var.project_name}-${var.environment}-notifications"
-  billing_mode   = "PAY_PER_REQUEST"
-  hash_key       = "notificationId"
+  name         = "${var.project_name}-${var.environment}-notifications"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "notificationId"
 
   attribute {
     name = "notificationId"
@@ -315,6 +315,29 @@ resource "aws_dynamodb_table" "agent_usage" {
   }
 }
 
+# One row per user holding the coins and quantities they entered on the portfolio page. Holdings are personal
+# financial data: point-in-time recovery keeps a deleted or overwritten list recoverable for 35 days.
+resource "aws_dynamodb_table" "portfolio_holdings" {
+  name         = "${var.project_name}-${var.environment}-portfolio-holdings"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "userId"
+
+  attribute {
+    name = "userId"
+    type = "S"
+  }
+
+  point_in_time_recovery {
+    enabled = true
+  }
+
+  tags = {
+    Name        = "${var.project_name}-${var.environment}-portfolio-holdings"
+    Environment = var.environment
+    Project     = var.project_name
+  }
+}
+
 # IAM policy for accessing DynamoDB from backend
 resource "aws_iam_policy" "dynamodb_access" {
   name        = "${var.project_name}-${var.environment}-dynamodb-access"
@@ -342,6 +365,7 @@ resource "aws_iam_policy" "dynamodb_access" {
           aws_dynamodb_table.notifications.arn,
           "${aws_dynamodb_table.notifications.arn}/index/*",
           aws_dynamodb_table.agent_usage.arn,
+          aws_dynamodb_table.portfolio_holdings.arn,
         ]
       }
     ]

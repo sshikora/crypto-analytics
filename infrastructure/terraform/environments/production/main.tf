@@ -126,6 +126,7 @@ module "backend_service" {
     DYNAMODB_NOTIFICATION_RULES_TABLE = module.cognito.notification_rules_table_name
     DYNAMODB_NOTIFICATIONS_TABLE      = module.cognito.notifications_table_name
     DYNAMODB_AGENT_USAGE_TABLE        = module.cognito.agent_usage_table_name
+    DYNAMODB_HOLDINGS_TABLE           = module.cognito.portfolio_holdings_table_name
     DYNAMODB_PRICE_HISTORY_TABLE      = module.data.price_history_table_name
     DYNAMODB_COIN_METRICS_TABLE       = module.data.coin_metrics_table_name
     ALLOWED_ORIGINS                   = "https://${var.domain_name}"
