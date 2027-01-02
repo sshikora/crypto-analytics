@@ -21,7 +21,7 @@ export interface SitemapEntry {
 export function sitemapEntries(): SitemapEntry[] {
   const postDates = new Map(POSTS.map(post => [`/research/${post.slug}`, post.updated ?? post.date]));
   const newestPost = [...postDates.values()].sort().at(-1);
-  const routes = ['/', '/markets', '/portfolios', '/ask', ...PRERENDER_ROUTES, ...TOP_COINS.map(symbol => `/crypto/${symbol}`)];
+  const routes = ['/', '/markets', '/portfolio', '/portfolios', '/ask', ...PRERENDER_ROUTES, ...TOP_COINS.map(symbol => `/crypto/${symbol}`)];
   return routes.map(route => ({
     loc: `https://cryptoquantlab.com${route}`,
     lastmod: route === '/research' ? newestPost : postDates.get(route),

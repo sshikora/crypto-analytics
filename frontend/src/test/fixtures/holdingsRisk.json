@@ -1,0 +1,127 @@
+{
+  "description": "myHoldingsRisk for five real coins, computed by backend measureHoldings from backend/src/test/fixtures/holdings/holdings_daily.json (CoinGecko closes to 2026-10-22)",
+  "myHoldingsRisk": {
+    "asOf": "2026-10-21",
+    "value": 80806.60363040726,
+    "observations": 363,
+    "effectiveHoldings": 2.845284253428515,
+    "holdings": [
+      {
+        "coinId": "bitcoin",
+        "quantity": 0.5,
+        "price": 82943.83149973174,
+        "value": 41471.91574986587,
+        "weight": 0.5132243391833402,
+        "filledDays": 0,
+        "annualizedVolatility": 0.3830733853922241,
+        "riskShare": 0.4858434284778384
+      },
+      {
+        "coinId": "ethereum",
+        "quantity": 8,
+        "price": 2446.4878553971676,
+        "value": 19571.90284317734,
+        "weight": 0.2422067252411101,
+        "filledDays": 0,
+        "annualizedVolatility": 0.5400938049601545,
+        "riskShare": 0.3092580946959394
+      },
+      {
+        "coinId": "solana",
+        "quantity": 120,
+        "price": 106.38592105276176,
+        "value": 12766.310526331412,
+        "weight": 0.15798598075872466,
+        "filledDays": 0,
+        "annualizedVolatility": 0.5704569859647229,
+        "riskShare": 0.2046006876402856
+      },
+      {
+        "coinId": "tether",
+        "quantity": 5000,
+        "price": 0.9992949022065296,
+        "value": 4996.4745110326485,
+        "weight": 0.06183250237673015,
+        "filledDays": 0,
+        "annualizedVolatility": 0.0027728825547556155,
+        "riskShare": 0.0002977891859364295
+      },
+      {
+        "coinId": "blackrock-usd-institutional-digital-liquidity-fund",
+        "quantity": 2000,
+        "price": 1,
+        "value": 2000,
+        "weight": 0.024750452440094963,
+        "filledDays": 0,
+        "annualizedVolatility": 0,
+        "riskShare": 0
+      }
+    ],
+    "volatility": {
+      "windowDays": 90,
+      "annualizedVolatility": 0.3839592887303126,
+      "diversificationRatio": 1.0879085617535726,
+      "averageCorrelation": 0.6821866821700255,
+      "shrinkage": 0.5789364806286501,
+      "correlations": [
+        [
+          1,
+          0.8806162503845351,
+          0.8390974434318303,
+          0.5474708447702089,
+          null
+        ],
+        [
+          0.8806162503845351,
+          1,
+          0.8293344812636112,
+          0.45744634878620355,
+          null
+        ],
+        [
+          0.8390974434318303,
+          0.8293344812636112,
+          1,
+          0.539154724383764,
+          null
+        ],
+        [
+          0.5474708447702089,
+          0.45744634878620355,
+          0.539154724383764,
+          1,
+          null
+        ],
+        [
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      ],
+      "betaToBitcoin": 1.011599085849358,
+      "correlationToBitcoin": 0.9732180313378931,
+      "bitcoinAnnualizedVolatility": 0.3830733853922241
+    },
+    "valueAtRisk": {
+      "windowDays": 180,
+      "confidence": 0.95,
+      "valueAtRisk": 0.023773493594536177,
+      "expectedShortfall": 0.033648727072483293,
+      "valueAtRiskUsd": 1921.0552738037109,
+      "expectedShortfallUsd": 2719.0393512139117,
+      "backtest": {
+        "days": 183,
+        "exceptions": 9,
+        "expectedExceptions": 9.150000000000007,
+        "kupiecPValue": 0.9593181028322162,
+        "christoffersenPValue": 0.4444753064602103,
+        "conditionalCoveragePValue": 0.7455360456600969,
+        "passes": true
+      },
+      "bitcoinValueAtRisk": 0.024174601968699805,
+      "bitcoinValueAtRiskUsd": 1953.4674792075882
+    }
+  }
+}
